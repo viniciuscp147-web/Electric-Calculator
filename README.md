@@ -23,7 +23,7 @@ automático, seguindo o aparelho.
 
 - **Queda de tensão** — ΔV = k·ρ·L·I/S (ρ do cobre a 70 °C = 0,0210 Ω·mm²/m;
   k = 2 monofásico/bifásico, k = √3 trifásico), com status de conformidade da
-  NBR 5410 (até 4% conforme, 4–7% atenção, acima de 7% não conforme),
+  NBR 5410 (até 4% conforme; acima de 4%, fora do limite),
   indicação da menor bitola que mantém a queda dentro do limite e aviso quando
   o cabo não aguenta a corrente ou quando nem a maior bitola resolve
   (condutores em paralelo ou barramento).
