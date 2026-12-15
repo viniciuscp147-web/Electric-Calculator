@@ -1,13 +1,20 @@
 package com.example.viewmodel
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AppDatabase
+import com.example.data.AppPreferences
 import com.example.data.AuthManager
 import com.example.data.CableRepository
 import com.example.data.DefaultSupplierData
+import com.example.data.PriceRefreshResult
+import com.example.data.RecentLoginRequired
+import com.example.data.ThemeMode
 import com.example.data.UserProfile
+import com.example.data.WeekUtils
+import com.example.data.WeeklyPriceUpdater
 import com.example.model.BudgetItem
 import com.example.model.CableColor
 import com.example.model.CircuitType
@@ -28,6 +35,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 enum class AppTab(val title: String) {
@@ -40,10 +49,15 @@ enum class AppTab(val title: String) {
     SETTINGS("Perfil/Conta")
 }
 
+/** De quanto em quanto tempo conferir se já saiu o precos.json da semana. */
+private const val PRICE_CHECK_INTERVAL_MS = 60L * 60L * 1000L // 1 hora
+
 class CableViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: CableRepository
     private val authManager: AuthManager = AuthManager(application)
+    private val preferences: AppPreferences = AppPreferences(application)
+    private val priceUpdater: WeeklyPriceUpdater
 
     val allTables: StateFlow<List<SupplierWeeklyTable>>
     val activeTable: StateFlow<SupplierWeeklyTable?>
@@ -53,12 +67,41 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
     private val _currentTab = MutableStateFlow(AppTab.VOLTAGE_DROP)
     val currentTab: StateFlow<AppTab> = _currentTab.asStateFlow()
 
-    // Auth & Tutorial State
-    private val _currentUser = MutableStateFlow<UserProfile?>(authManager.getCurrentUser())
+    // Conta (estado vem do FirebaseAuth)
+    private val _currentUser = MutableStateFlow<UserProfile?>(authManager.currentUserProfile)
     val currentUser: StateFlow<UserProfile?> = _currentUser.asStateFlow()
 
-    private val _showTutorial = MutableStateFlow(!authManager.isTutorialSeen())
-    val showTutorial: StateFlow<Boolean> = _showTutorial.asStateFlow()
+    private val _authBusy = MutableStateFlow(false)
+    val authBusy: StateFlow<Boolean> = _authBusy.asStateFlow()
+
+    private val _authError = MutableStateFlow<String?>(null)
+    val authError: StateFlow<String?> = _authError.asStateFlow()
+
+    private val _authInfo = MutableStateFlow<String?>(null)
+    val authInfo: StateFlow<String?> = _authInfo.asStateFlow()
+
+    /** Provedor ("EMAIL"/"GOOGLE") quando excluir a conta exige login recente. */
+    private val _pendingDeleteReauth = MutableStateFlow<String?>(null)
+    val pendingDeleteReauth: StateFlow<String?> = _pendingDeleteReauth.asStateFlow()
+
+    // Tema manual (null = segue o aparelho)
+    private val _themeMode = MutableStateFlow<ThemeMode?>(preferences.themeMode)
+    val themeMode: StateFlow<ThemeMode?> = _themeMode.asStateFlow()
+
+    // Busca do precos.json central em andamento ("Atualizando valores...")
+    private val _priceUpdating = MutableStateFlow(false)
+    val priceUpdating: StateFlow<Boolean> = _priceUpdating.asStateFlow()
+
+    @Volatile
+    private var priceRefreshInFlight = false
+
+    // Semana do último precos.json lido com sucesso nesta sessão.
+    // Null = ainda não leu (sem internet/erro): tenta de novo em 1 hora.
+    @Volatile
+    private var lastFetchedPricesYear: Int? = null
+
+    @Volatile
+    private var lastFetchedPricesWeek: Int? = null
 
     // --- Voltage Drop State ---
     private val _vdDistance = MutableStateFlow("30") // 30 meters default
@@ -128,6 +171,7 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
     init {
         val database = AppDatabase.getDatabase(application, viewModelScope)
         repository = CableRepository(database.priceTableDao(), database.savedQuoteDao())
+        priceUpdater = WeeklyPriceUpdater(repository, preferences)
 
         allTables = repository.allTables.stateIn(
             viewModelScope,
@@ -147,57 +191,238 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
             emptyList()
         )
 
+        // Semana atual + preços do precos.json central, sem travar a abertura.
+        startPriceUpdateLoop()
+
+        // Estado da conta direto do FirebaseAuth. (Preço não depende de
+        // login: o precos.json é público.)
         viewModelScope.launch {
-            repository.checkAndSeedDefaults()
+            authManager.authStateFlow().collect { user ->
+                _currentUser.value = user
+            }
         }
+    }
+
+    /**
+     * Ciclo de preços enquanto o app estiver aberto:
+     *
+     * - na abertura, pula para a semana ISO atual (mantendo preços) e
+     *   busca o precos.json uma vez, sempre;
+     * - se o arquivo ainda for de semana anterior (robô atrasado) ou a
+     *   busca falhar, tenta de novo a cada 1 hora, até a semana atualizar;
+     * - se o arquivo já for da semana atual, não busca de hora em hora:
+     *   só acorda de hora em hora para perceber a virada de semana com o
+     *   app aberto (aí a semana pula e a busca volta a acontecer).
+     */
+    private fun startPriceUpdateLoop() {
+        viewModelScope.launch {
+            while (true) {
+                try {
+                    val iso = priceUpdater.prepareCurrentWeek()
+                    val fetchedYear = lastFetchedPricesYear
+                    val fetchedWeek = lastFetchedPricesWeek
+                    val alreadyCurrentWeek = fetchedYear != null && fetchedWeek != null &&
+                        WeekUtils.compare(fetchedYear, fetchedWeek, iso.year, iso.week) >= 0
+                    if (!alreadyCurrentWeek) {
+                        fetchPricesOnce(iso)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Falha no ciclo nunca trava nem quebra o app.
+                }
+                delay(PRICE_CHECK_INTERVAL_MS)
+            }
+        }
+    }
+
+    /** Uma busca do precos.json, com o aviso "Atualizando valores...". */
+    private suspend fun fetchPricesOnce(iso: WeekUtils.IsoWeek) {
+        if (priceRefreshInFlight) return
+        priceRefreshInFlight = true
+        _priceUpdating.value = true
+        try {
+            val result = priceUpdater.refreshPrices(iso)
+            if (result.fileYear != null && result.fileWeek != null) {
+                lastFetchedPricesYear = result.fileYear
+                lastFetchedPricesWeek = result.fileWeek
+            }
+            if (result is PriceRefreshResult.Updated && result.changedPriceCount > 0) {
+                _snackbarEvent.emit("Preços da semana atualizados automaticamente.")
+            }
+            // Sem mudança ou sem internet: mantém preços, sem incomodar.
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Falha na busca nunca trava nem quebra o app.
+        } finally {
+            _priceUpdating.value = false
+            priceRefreshInFlight = false
+        }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        preferences.themeMode = mode
+        _themeMode.value = mode
+    }
+
+    fun clearAuthMessages() {
+        _authError.value = null
+        _authInfo.value = null
     }
 
     fun setTab(tab: AppTab) {
         _currentTab.value = tab
     }
 
-    // --- Auth & Tutorial Actions ---
-    fun loginWithGoogle() {
-        val user = authManager.loginWithGoogle()
-        _currentUser.value = user
+    // --- Conta (Firebase Auth) ---
+    fun loginWithGoogle(activityContext: Context) {
+        if (_authBusy.value) return
+        clearAuthMessages()
+        _authBusy.value = true
         viewModelScope.launch {
-            _snackbarEvent.emit("Conectado com o Google (${user.email})")
+            val result = authManager.loginWithGoogle(activityContext)
+            _authBusy.value = false
+            result.onSuccess { user ->
+                _snackbarEvent.emit("Conectado com o Google (${user.email})")
+            }.onFailure { error ->
+                _authError.value = error.message ?: "Não foi possível entrar com o Google."
+            }
         }
     }
 
-    fun loginWithEmail(email: String, pass: String): Boolean {
-        val result = authManager.loginWithEmail(email, pass)
-        return if (result.isSuccess) {
-            val user = result.getOrNull()
-            _currentUser.value = user
-            viewModelScope.launch {
+    fun loginWithEmail(email: String, pass: String) {
+        if (_authBusy.value) return
+        clearAuthMessages()
+        _authBusy.value = true
+        viewModelScope.launch {
+            val result = authManager.loginWithEmail(email, pass)
+            _authBusy.value = false
+            result.onSuccess {
                 _snackbarEvent.emit("Sessão iniciada com sucesso!")
+            }.onFailure { error ->
+                _authError.value = error.message ?: "Não foi possível entrar."
             }
-            true
-        } else {
-            val msg = result.exceptionOrNull()?.message ?: "Falha ao autenticar"
-            viewModelScope.launch {
-                _snackbarEvent.emit(msg)
+        }
+    }
+
+    fun createAccount(name: String, email: String, pass: String) {
+        if (_authBusy.value) return
+        clearAuthMessages()
+        _authBusy.value = true
+        viewModelScope.launch {
+            val result = authManager.createAccount(name, email, pass)
+            _authBusy.value = false
+            result.onSuccess {
+                _snackbarEvent.emit("Conta criada com sucesso!")
+            }.onFailure { error ->
+                _authError.value = error.message ?: "Não foi possível criar a conta."
             }
-            false
+        }
+    }
+
+    fun sendPasswordReset(email: String) {
+        if (_authBusy.value) return
+        clearAuthMessages()
+        _authBusy.value = true
+        viewModelScope.launch {
+            val result = authManager.sendPasswordReset(email)
+            _authBusy.value = false
+            result.onSuccess {
+                _authInfo.value = "Se existir uma conta com esse e-mail, enviamos " +
+                    "um link para redefinir a senha. Confira sua caixa de entrada."
+            }.onFailure { error ->
+                _authError.value = error.message ?: "Não foi possível enviar o e-mail."
+            }
         }
     }
 
     fun logout() {
         authManager.logout()
-        _currentUser.value = null
+        clearAuthMessages()
         viewModelScope.launch {
             _snackbarEvent.emit("Desconectado com sucesso.")
         }
     }
 
-    fun dismissTutorial() {
-        authManager.setTutorialSeen(true)
-        _showTutorial.value = false
+    /**
+     * Exclui a conta e tudo dela: documento no Firestore, dados locais
+     * (tabelas/orçamentos e preferências) e a conta no Firebase Auth.
+     * Se exigir login recente, [pendingDeleteReauth] avisa a tela para
+     * pedir a confirmação (senha ou Google) e concluir a exclusão.
+     */
+    fun deleteAccount() {
+        if (_authBusy.value) return
+        clearAuthMessages()
+        _authBusy.value = true
+        viewModelScope.launch {
+            try {
+                authManager.deleteFirestoreUserData()
+                wipeLocalUserData()
+                authManager.deleteAuthAccount()
+                _authInfo.value = "Conta excluída. Seus dados foram apagados."
+                _snackbarEvent.emit("Conta excluída.")
+            } catch (e: RecentLoginRequired) {
+                _pendingDeleteReauth.value = e.provider
+            } catch (e: Exception) {
+                _authError.value = e.message ?: "Não foi possível excluir a conta."
+            } finally {
+                _authBusy.value = false
+            }
+        }
     }
 
-    fun replayTutorial() {
-        _showTutorial.value = true
+    fun confirmDeleteWithPassword(password: String) {
+        if (_authBusy.value) return
+        _authBusy.value = true
+        viewModelScope.launch {
+            try {
+                authManager.reauthenticateWithPasswordAndDelete(password)
+                _pendingDeleteReauth.value = null
+                _authInfo.value = "Conta excluída. Seus dados foram apagados."
+                _snackbarEvent.emit("Conta excluída.")
+            } catch (e: Exception) {
+                _authError.value = e.message ?: "Não foi possível excluir a conta."
+            } finally {
+                _authBusy.value = false
+            }
+        }
+    }
+
+    fun confirmDeleteWithGoogle(activityContext: Context) {
+        if (_authBusy.value) return
+        _authBusy.value = true
+        viewModelScope.launch {
+            try {
+                authManager.reauthenticateWithGoogleAndDelete(activityContext)
+                _pendingDeleteReauth.value = null
+                _authInfo.value = "Conta excluída. Seus dados foram apagados."
+                _snackbarEvent.emit("Conta excluída.")
+            } catch (e: Exception) {
+                _authError.value = e.message ?: "Não foi possível excluir a conta."
+            } finally {
+                _authBusy.value = false
+            }
+        }
+    }
+
+    fun cancelDeleteReauth() {
+        _pendingDeleteReauth.value = null
+    }
+
+    private suspend fun wipeLocalUserData() {
+        repository.clearAllLocalDataAndReseed()
+        preferences.clearAll(getApplication<Application>())
+        _themeMode.value = null
+        _budgetItems.value = emptyList()
+        _clientName.value = ""
+        _projectName.value = ""
+        // Tabelas de referência já na semana atual, fornecedor mais barato,
+        // e preços do precos.json de novo (a exclusão voltou aos padrões).
+        val iso = priceUpdater.prepareCurrentWeek()
+        lastFetchedPricesYear = null
+        lastFetchedPricesWeek = null
+        fetchPricesOnce(iso)
     }
 
     // --- Voltage Drop Methods ---
@@ -346,7 +571,7 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
         }
         if (getCurrentUnitPrice() <= 0) {
             viewModelScope.launch {
-                _snackbarEvent.emit("Esta bitola está sem preço na tabela ativa. Edite o preço em Tabelas.")
+                _snackbarEvent.emit("Esta bitola está sem preço na tabela ativa.")
             }
             return
         }
@@ -440,77 +665,13 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // Weekly Supplier Table actions
-    fun setActiveTable(tableId: String) {
+    // Tabelas semanais automáticas: a pessoa só escolhe o fornecedor,
+    // e a escolha fica guardada para as próximas aberturas.
+    fun selectSupplier(table: SupplierWeeklyTable) {
+        preferences.chosenSupplierName = table.supplierName
         viewModelScope.launch {
-            repository.setActiveTable(tableId)
-            _snackbarEvent.emit("Tabela ativa atualizada!")
-        }
-    }
-
-    fun updateSectionPrice(tableId: String, sectionMm2: Double, newPrice: Double) {
-        if (newPrice <= 0 || !newPrice.isFinite()) {
-            notify("Informe um preço maior que zero para salvar.")
-            return
-        }
-        viewModelScope.launch {
-            repository.updateSectionPrice(tableId, sectionMm2, newPrice)
-            _snackbarEvent.emit(
-                "Preço do cabo ${PtBrNumbers.formatSection(sectionMm2)} atualizado para ${formatCurrency(newPrice)}/m"
-            )
-        }
-    }
-
-    fun applyWeeklyCopperAdjustment(tableId: String, percentage: Double) {
-        // Reajuste de -100% ou menos zeraria/negativaria todos os preços.
-        if (!percentage.isFinite() || percentage <= -100.0 || percentage > 500.0) {
-            notify("Reajuste inválido: informe um valor entre -99% e +500%.")
-            return
-        }
-        viewModelScope.launch {
-            repository.applyCopperAdjustment(tableId, percentage)
-            val sign = PtBrNumbers.formatPercent(percentage, withSign = true)
-            _snackbarEvent.emit("Reajuste semanal de $sign aplicado com sucesso em todas as bitolas!")
-        }
-    }
-
-    fun createNewWeeklyTable(
-        baseTableId: String?,
-        supplierName: String,
-        weekNumber: Int,
-        year: Int,
-        startDate: String,
-        endDate: String,
-        copperAdjustmentPercent: Double,
-        rollDiscountPercent: Double,
-        notes: String
-    ) {
-        if (supplierName.isBlank() || weekNumber !in 1..53 || year !in 2000..2100 ||
-            copperAdjustmentPercent <= -100.0 || rollDiscountPercent !in 0.0..100.0
-        ) {
-            notify("Confira os dados da nova tabela (fornecedor, semana, ano e percentuais).")
-            return
-        }
-        viewModelScope.launch {
-            val newId = repository.createNewWeeklyTable(
-                baseTableId = baseTableId,
-                supplierName = supplierName,
-                weekNumber = weekNumber,
-                year = year,
-                startDate = startDate,
-                endDate = endDate,
-                copperAdjustmentPercent = copperAdjustmentPercent,
-                rollDiscountPercent = rollDiscountPercent,
-                notes = notes
-            )
-            _snackbarEvent.emit("Nova tabela da Semana $weekNumber criada e definida como ativa!")
-        }
-    }
-
-    fun resetToDefaults() {
-        viewModelScope.launch {
-            repository.resetToDefaultTables()
-            _snackbarEvent.emit("Tabelas padrão restauradas.")
+            repository.setActiveTable(table.id)
+            _snackbarEvent.emit("Fornecedor ativo: ${table.supplierName}")
         }
     }
 

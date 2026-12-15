@@ -48,6 +48,12 @@ interface PriceTableDao {
 
     @Query("SELECT COUNT(*) FROM supplier_tables")
     suspend fun getCount(): Int
+
+    @Query("SELECT * FROM supplier_tables ORDER BY year DESC, weekNumber DESC, updatedAt DESC")
+    suspend fun getAllTablesList(): List<PriceTableEntity>
+
+    @Query("DELETE FROM supplier_tables")
+    suspend fun deleteAllTables()
 }
 
 @Dao
@@ -60,4 +66,7 @@ interface SavedQuoteDao {
 
     @Query("DELETE FROM saved_quotes WHERE id = :id")
     suspend fun deleteQuote(id: String)
+
+    @Query("DELETE FROM saved_quotes")
+    suspend fun deleteAllQuotes()
 }

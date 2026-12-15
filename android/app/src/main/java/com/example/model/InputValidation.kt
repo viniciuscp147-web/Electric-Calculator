@@ -148,7 +148,7 @@ object InputValidation {
         return null
     }
 
-    /** Percentual dentro de uma faixa (reajuste do cobre, desconto do rolo...). */
+    /** Percentual dentro de uma faixa (desconto do rolo, margem...). */
     fun percentField(text: String, fieldLabel: String, min: Double, max: Double): String? {
         if (text.isBlank()) return "Informe $fieldLabel."
         val value = PtBrNumbers.parse(text)

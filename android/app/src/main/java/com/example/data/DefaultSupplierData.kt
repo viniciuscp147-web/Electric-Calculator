@@ -6,7 +6,6 @@ import com.example.model.SavedQuote
 import com.example.model.SupplierWeeklyTable
 import org.json.JSONArray
 import org.json.JSONObject
-import kotlin.math.roundToLong
 
 object JsonHelper {
     fun pricesToJson(prices: Map<Double, Double>): String {
@@ -138,76 +137,42 @@ object DefaultSupplierData {
         120.0 to 235.00
     )
 
-    fun getDefaultEntities(): List<PriceTableEntity> {
+    /**
+     * Tabelas iniciais (Sil, Cobrecom, Prysmian) já na semana ISO atual.
+     * São preços de referência até o precos.json central ser aplicado.
+     * A ativa inicial é a mais barata (Cobrecom na base atual); o
+     * atualizador semanal confirma o fornecedor ativo ao abrir o app.
+     */
+    fun getDefaultEntities(isoWeek: WeekUtils.IsoWeek = WeekUtils.currentIsoWeek()): List<PriceTableEntity> {
         val currentMillis = System.currentTimeMillis()
+        val notes = "Preços de referência. Confira antes de fechar o orçamento."
 
-        val silActive = PriceTableEntity(
-            id = "table_sil_w43_2026",
-            supplierName = "Sil Fios e Cabos",
-            weekNumber = 43,
-            year = 2026,
-            startDate = "19/10/2026",
-            endDate = "25/10/2026",
-            isActive = true,
-            copperAdjustmentPercent = 2.4,
-            pricesJson = JsonHelper.pricesToJson(silPrices),
-            rollDiscountPercent = 5.0,
-            updatedAt = currentMillis,
-            notes = "Tabela oficial semanal atualizada com base na cotação LME do cobre (+2,4%)."
-        )
-
-        val cobrecom = PriceTableEntity(
-            id = "table_cobrecom_w43_2026",
-            supplierName = "Cobrecom Cabos Elétricos",
-            weekNumber = 43,
-            year = 2026,
-            startDate = "19/10/2026",
-            endDate = "25/10/2026",
-            isActive = false,
-            copperAdjustmentPercent = 1.8,
-            pricesJson = JsonHelper.pricesToJson(cobrecomPrices),
-            rollDiscountPercent = 6.0,
-            updatedAt = currentMillis - 86400000,
-            notes = "Tabela distribuidor Cobrecom vigente para pronta entrega."
-        )
-
-        val prysmian = PriceTableEntity(
-            id = "table_prysmian_w43_2026",
-            supplierName = "Prysmian Group (Superastic)",
-            weekNumber = 43,
-            year = 2026,
-            startDate = "19/10/2026",
-            endDate = "25/10/2026",
-            isActive = false,
-            copperAdjustmentPercent = 3.0,
-            pricesJson = JsonHelper.pricesToJson(prysmianPrices),
-            rollDiscountPercent = 4.0,
-            updatedAt = currentMillis - 172800000,
-            notes = "Linha antichama BWF com certificação Inmetro e selo Qualifio."
-        )
-
-        // Previous week for historical reference and price trend comparison
-        val silPrevious = PriceTableEntity(
-            id = "table_sil_w42_2026",
-            supplierName = "Sil Fios e Cabos",
-            weekNumber = 42,
-            year = 2026,
-            startDate = "12/10/2026",
-            endDate = "18/10/2026",
-            isActive = false,
+        fun entity(
+            key: String,
+            supplierName: String,
+            prices: Map<Double, Double>,
+            discount: Double,
+            active: Boolean
+        ) = PriceTableEntity(
+            id = "table_${key}_w${isoWeek.week}_${isoWeek.year}",
+            supplierName = supplierName,
+            weekNumber = isoWeek.week,
+            year = isoWeek.year,
+            startDate = isoWeek.monday,
+            endDate = isoWeek.sunday,
+            isActive = active,
             copperAdjustmentPercent = 0.0,
-            pricesJson = JsonHelper.pricesToJson(
-                silPrices.mapValues { (_, price) ->
-                    // 2.4% cheaper in previous week
-                    (price / 1.024 * 100.0).roundToLong() / 100.0
-                }
-            ),
-            rollDiscountPercent = 5.0,
-            updatedAt = currentMillis - 7 * 86400000,
-            notes = "Tabela arquivada da semana anterior."
+            pricesJson = JsonHelper.pricesToJson(prices),
+            rollDiscountPercent = discount,
+            updatedAt = currentMillis,
+            notes = notes
         )
 
-        return listOf(silActive, cobrecom, prysmian, silPrevious)
+        return listOf(
+            entity("sil", "Sil Fios e Cabos", silPrices, 5.0, active = false),
+            entity("cobrecom", "Cobrecom Cabos Elétricos", cobrecomPrices, 6.0, active = true),
+            entity("prysmian", "Prysmian Group (Superastic)", prysmianPrices, 4.0, active = false)
+        )
     }
 
     fun PriceTableEntity.toDomain(): SupplierWeeklyTable {
