@@ -273,11 +273,10 @@ fun VoltageDropScreen(
 @Composable
 internal fun CircuitTypeSelector(
     circuitType: CircuitType,
-    onSelect: (CircuitType) -> Unit,
-    // Na Calculadora o fator é 1 (mono/bi) ou √3 (trifásico) na fórmula
-    // da potência; K = 2 / K = √3 é o fator da queda de tensão.
-    powerCalculator: Boolean = false
+    onSelect: (CircuitType) -> Unit
 ) {
+    // Só a Queda de Tensão tem escolha de sistema (K = 2 / K = √3);
+    // a Calculadora usa a conta única P = V × I × FP, sem botões.
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -301,7 +300,7 @@ internal fun CircuitTypeSelector(
                     color = if (circuitType == CircuitType.SINGLE_OR_TWO_PHASE) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = if (powerCalculator) "P = V × I × FP" else "2 condutores, K = 2",
+                    text = "2 condutores, K = 2",
                     fontSize = 10.sp,
                     color = if (circuitType == CircuitType.SINGLE_OR_TWO_PHASE) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 )
@@ -327,7 +326,7 @@ internal fun CircuitTypeSelector(
                     color = if (circuitType == CircuitType.THREE_PHASE) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = if (powerCalculator) "P = √3 × V × I × FP" else "3/4 condutores, K = √3",
+                    text = "3/4 condutores, K = √3",
                     fontSize = 10.sp,
                     color = if (circuitType == CircuitType.THREE_PHASE) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 )

@@ -54,15 +54,27 @@ class VoltageDropUiRulesTest {
     }
 
     @Test
-    fun `rotulos do seletor de sistema por tela`() {
+    fun `sistema so na queda de tensao, calculadora sem botoes`() {
         val src = screenSource()
-        // Queda de Tensão mantém K = 2 / K = √3.
+        // Queda de Tensão mantém os dois botões (K = 2 / K = √3).
+        assertTrue(src.contains("\"Monofásico/Bifásico\""))
+        assertTrue(src.contains("\"Trifásico equilibrado\""))
         assertTrue(src.contains("\"2 condutores, K = 2\""))
         assertTrue(src.contains("\"3/4 condutores, K = √3\""))
-        // Calculadora mostra a fórmula da potência (fator 1 ou √3).
-        assertTrue(src.contains("\"P = V × I × FP\""))
-        assertTrue(src.contains("\"P = √3 × V × I × FP\""))
-        assertTrue(src.contains("powerCalculator: Boolean = false"))
+        assertFalse(src.contains("powerCalculator"))
+
+        // Calculadora: nenhum botão de sistema, subtítulo fixo da conta
+        // única e nenhuma preferência de sistema no ViewModel (a antiga,
+        // se existir no aparelho, é ignorada ao abrir).
+        val power = sourceOf("ui/screens/PowerOhmScreen.kt")
+        assertFalse(power.contains("CircuitTypeSelector"))
+        assertFalse(power.contains("Monofásico"))
+        assertFalse(power.contains("Trifásico"))
+        assertFalse(power.contains("√3"))
+        assertTrue(power.contains("\"Lei de Ohm e Potência Elétrica (P = V × I × FP)\""))
+        val vm = sourceOf("viewmodel/CableViewModel.kt")
+        assertFalse(vm.contains("powerIsThreePhase"))
+        assertFalse(vm.contains("setPowerIsThreePhase"))
     }
 
     @Test

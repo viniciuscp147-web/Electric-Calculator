@@ -53,15 +53,15 @@ class ExampleUnitTest {
     @Test
     fun testPowerCalculatorAmperesAndWatts() {
         // Calculate Current: 5500W at 220V, FP = 1.0 -> I = 5500 / 220 = 25.0 A
-        val currentResult = PowerCalculator.calculateCurrent(5500.0, 220.0, 1.0, false)
+        val currentResult = PowerCalculator.calculateCurrent(5500.0, 220.0, 1.0)
         assertEquals(25.0, currentResult.calculatedValue, 0.01)
 
         // Calculate Power: 220V at 16A, FP = 1.0 -> P = 3520 W
-        val powerResult = PowerCalculator.calculatePower(220.0, 16.0, 1.0, false)
+        val powerResult = PowerCalculator.calculatePower(220.0, 16.0, 1.0)
         assertEquals(3520.0, powerResult.calculatedValue, 0.01)
 
         // Calculate Voltage: 4400W at 20A, FP = 1.0 -> V = 220 V
-        val voltageResult = PowerCalculator.calculateVoltage(4400.0, 20.0, 1.0, false)
+        val voltageResult = PowerCalculator.calculateVoltage(4400.0, 20.0, 1.0)
         assertEquals(220.0, voltageResult.calculatedValue, 0.01)
     }
 

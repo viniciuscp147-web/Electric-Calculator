@@ -41,8 +41,7 @@ escuro para escolher dentro do aplicativo (a escolha fica lembrada).
   últimos valores usados (distância, corrente, tensão, sistema e seção)
   neste aparelho e volta com eles ao reabrir.
 - **Calculadora** — potência e Lei de Ohm: corrente, potência ou tensão a partir dos outros
-  valores, com seletor Monofásico/Bifásico (P = V·I·FP) ou Trifásico
-  equilibrado (P = √3·V·I·FP) que muda o resultado na hora, fator de
+  valores, numa conta só (P = V·I·FP, sem escolha de sistema), fator de
   potência validado,
   sugestão de bitola e disjuntor (Curva C) pelo Método B1 da NBR 5410,
   atalhos rápidos de disjuntores comuns e botão para levar a corrente direto

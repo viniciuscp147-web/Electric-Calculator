@@ -191,10 +191,7 @@ object VoltageDropCalculator {
     }
 }
 
-/**
- * Potência e Lei de Ohm: P = V · I · FP (monofásico/bifásico) e
- * P = √3 · V · I · FP (trifásico, com V = tensão de linha).
- */
+/** Potência e Lei de Ohm: conta única, P = V · I · FP (sem escolha de sistema). */
 enum class PowerCalcMode(val title: String) {
     CALCULATE_CURRENT("Calcular Amperes (I)"),
     CALCULATE_POWER("Calcular Potência (P)"),
@@ -224,21 +221,19 @@ object PowerCalculator {
             isValid = false
         )
 
-    /** I = P / (V · FP) ou I = P / (√3 · V · FP) no trifásico. */
+    /** I = P / (V · FP). */
     fun calculateCurrent(
         powerWatts: Double,
         voltageVolts: Double,
-        powerFactor: Double = 1.0,
-        isThreePhase: Boolean = false
+        powerFactor: Double = 1.0
     ): PowerCalcResult {
-        val formula = if (isThreePhase) "I = P / (√3 × V × FP)" else "I = P / (V × FP)"
+        val formula = "I = P / (V × FP)"
         if (powerWatts <= 0 || voltageVolts <= 0 || !isValidPowerFactor(powerFactor) ||
             !powerWatts.isFinite() || !voltageVolts.isFinite()
         ) {
             return invalid("A", formula)
         }
-        val factor = if (isThreePhase) sqrt(3.0) else 1.0
-        val current = powerWatts / (voltageVolts * factor * powerFactor)
+        val current = powerWatts / (voltageVolts * powerFactor)
         return PowerCalcResult(
             calculatedValue = current,
             unit = "A",
@@ -247,21 +242,19 @@ object PowerCalculator {
         )
     }
 
-    /** P = V · I · FP ou P = √3 · V · I · FP no trifásico. */
+    /** P = V · I · FP. */
     fun calculatePower(
         voltageVolts: Double,
         currentAmperes: Double,
-        powerFactor: Double = 1.0,
-        isThreePhase: Boolean = false
+        powerFactor: Double = 1.0
     ): PowerCalcResult {
-        val formula = if (isThreePhase) "P = √3 × V × I × FP" else "P = V × I × FP"
+        val formula = "P = V × I × FP"
         if (voltageVolts <= 0 || currentAmperes <= 0 || !isValidPowerFactor(powerFactor) ||
             !voltageVolts.isFinite() || !currentAmperes.isFinite()
         ) {
             return invalid("W", formula)
         }
-        val factor = if (isThreePhase) sqrt(3.0) else 1.0
-        val powerWatts = voltageVolts * currentAmperes * factor * powerFactor
+        val powerWatts = voltageVolts * currentAmperes * powerFactor
         val formatted = if (powerWatts >= 1000) {
             "${PtBrNumbers.format(powerWatts / 1000.0)} kW (${PtBrNumbers.format(powerWatts, decimals = 0)} W)"
         } else {
@@ -275,21 +268,19 @@ object PowerCalculator {
         )
     }
 
-    /** V = P / (I · FP) ou V = P / (√3 · I · FP) no trifásico. */
+    /** V = P / (I · FP). */
     fun calculateVoltage(
         powerWatts: Double,
         currentAmperes: Double,
-        powerFactor: Double = 1.0,
-        isThreePhase: Boolean = false
+        powerFactor: Double = 1.0
     ): PowerCalcResult {
-        val formula = if (isThreePhase) "V = P / (√3 × I × FP)" else "V = P / (I × FP)"
+        val formula = "V = P / (I × FP)"
         if (powerWatts <= 0 || currentAmperes <= 0 || !isValidPowerFactor(powerFactor) ||
             !powerWatts.isFinite() || !currentAmperes.isFinite()
         ) {
             return invalid("V", formula)
         }
-        val factor = if (isThreePhase) sqrt(3.0) else 1.0
-        val voltage = powerWatts / (currentAmperes * factor * powerFactor)
+        val voltage = powerWatts / (currentAmperes * powerFactor)
         return PowerCalcResult(
             calculatedValue = voltage,
             unit = "V",

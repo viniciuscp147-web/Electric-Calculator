@@ -112,18 +112,9 @@ class AppPreferences(context: Context) {
         get() = prefs.getString(KEY_POWER_FACTOR, null)
         set(value) = putOrRemove(KEY_POWER_FACTOR, value)
 
-    var powerIsThreePhase: Boolean?
-        get() = if (prefs.contains(KEY_POWER_THREE_PHASE)) {
-            prefs.getBoolean(KEY_POWER_THREE_PHASE, false)
-        } else {
-            null
-        }
-        set(value) {
-            prefs.edit().apply {
-                if (value == null) remove(KEY_POWER_THREE_PHASE)
-                else putBoolean(KEY_POWER_THREE_PHASE, value)
-            }.apply()
-        }
+    // A Calculadora não tem mais escolha de sistema (conta única
+    // P = V × I × FP): uma eventual preferência antiga de trifásico
+    // gravada no aparelho é simplesmente ignorada ao abrir.
 
     private fun putOrRemove(key: String, value: String?) {
         prefs.edit().apply {
@@ -155,6 +146,5 @@ class AppPreferences(context: Context) {
         private const val KEY_POWER_VOLTS = "key_power_volts"
         private const val KEY_POWER_CURRENT = "key_power_current"
         private const val KEY_POWER_FACTOR = "key_power_factor"
-        private const val KEY_POWER_THREE_PHASE = "key_power_three_phase"
     }
 }

@@ -38,7 +38,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.model.CircuitType
 import com.example.model.InputValidation
 import com.example.model.PowerCalcMode
 import com.example.model.PtBrNumbers
@@ -59,7 +58,6 @@ fun PowerOhmScreen(
     val powerVolts by viewModel.powerVolts.collectAsState()
     val powerCurrent by viewModel.powerCurrent.collectAsState()
     val powerFactor by viewModel.powerFactor.collectAsState()
-    val isThreePhase by viewModel.powerIsThreePhase.collectAsState()
 
     // Validação conforme o modo: só os campos usados no cálculo são
     // exigidos, e o FP precisa ficar entre 0 e 1 (sem correção silenciosa).
@@ -105,17 +103,13 @@ fun PowerOhmScreen(
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
                     )
                     Text(
-                        text = if (isThreePhase) "Lei de Ohm e Potência Elétrica (P = √3 × V × I × FP)" else "Lei de Ohm e Potência Elétrica (P = V × I × FP)",
+                        text = "Lei de Ohm e Potência Elétrica (P = V × I × FP)",
                         style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
 
                     Spacer(modifier = Modifier.height(18.dp))
 
                     ModeTabs(powerMode = powerMode, onSelect = { viewModel.setPowerMode(it) })
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    CircuitTypeSelector(circuitType = if (isThreePhase) CircuitType.THREE_PHASE else CircuitType.SINGLE_OR_TWO_PHASE, onSelect = { viewModel.setPowerIsThreePhase(it == CircuitType.THREE_PHASE) }, powerCalculator = true)
 
                     Spacer(modifier = Modifier.height(14.dp))
 
@@ -171,17 +165,13 @@ fun PowerOhmScreen(
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                 )
                 Text(
-                    text = if (isThreePhase) "Lei de Ohm e Potência Elétrica (P = √3 × V × I × FP)" else "Lei de Ohm e Potência Elétrica (P = V × I × FP)",
+                    text = "Lei de Ohm e Potência Elétrica (P = V × I × FP)",
                     style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
 
                 ModeTabs(powerMode = powerMode, onSelect = { viewModel.setPowerMode(it) })
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                CircuitTypeSelector(circuitType = if (isThreePhase) CircuitType.THREE_PHASE else CircuitType.SINGLE_OR_TWO_PHASE, onSelect = { viewModel.setPowerIsThreePhase(it == CircuitType.THREE_PHASE) }, powerCalculator = true)
 
                 Spacer(modifier = Modifier.height(14.dp))
 

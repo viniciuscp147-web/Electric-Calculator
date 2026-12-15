@@ -10,7 +10,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.sqrt
 
 /**
  * Testes das fórmulas elétricas (NBR 5410).
@@ -266,48 +265,24 @@ class ElectricalCalculationsTest {
     // ---------- Potência / Lei de Ohm ----------
 
     @Test
-    fun `corrente monofasica e trifasica`() {
+    fun `calculadora usa conta unica sem sistema`() {
+        // Sem botões de sistema: P = V × I × FP e as inversas, sempre.
         // 5500 W / 220 V = 25 A
-        assertEquals(25.0, PowerCalculator.calculateCurrent(5500.0, 220.0, 1.0).calculatedValue, 0.001)
-        // 15000 W / (√3 × 380 V × 0,92) = 24,77 A
-        val threePhase = PowerCalculator.calculateCurrent(15000.0, 380.0, 0.92, isThreePhase = true)
-        assertEquals(24.772, threePhase.calculatedValue, 0.01)
-        assertEquals("24,77 A", threePhase.formatted)
-    }
+        val current = PowerCalculator.calculateCurrent(5500.0, 220.0, 1.0)
+        assertEquals(25.0, current.calculatedValue, 0.001)
+        assertEquals("25,00 A", current.formatted)
+        assertEquals("I = P / (V × FP)", current.formulaUsed)
 
-    @Test
-    fun `mesma entrada muda o resultado ao trocar o sistema`() {
-        // Mesmos valores, só troca Monofásico/Bifásico <-> Trifásico:
-        // o resultado TEM que mudar (fator 1 vira √3).
-        val monoI = PowerCalculator.calculateCurrent(5500.0, 220.0, 1.0, isThreePhase = false)
-        val triI = PowerCalculator.calculateCurrent(5500.0, 220.0, 1.0, isThreePhase = true)
-        assertEquals(25.0, monoI.calculatedValue, 0.001)
-        assertEquals(14.434, triI.calculatedValue, 0.001)
-        assertEquals("I = P / (V × FP)", monoI.formulaUsed)
-        assertEquals("I = P / (√3 × V × FP)", triI.formulaUsed)
-
-        val monoP = PowerCalculator.calculatePower(220.0, 16.0, 1.0, isThreePhase = false)
-        val triP = PowerCalculator.calculatePower(220.0, 16.0, 1.0, isThreePhase = true)
-        assertEquals(3520.0, monoP.calculatedValue, 0.001)
-        assertEquals(6096.82, triP.calculatedValue, 0.01)
-
-        val monoV = PowerCalculator.calculateVoltage(4400.0, 20.0, 1.0, isThreePhase = false)
-        val triV = PowerCalculator.calculateVoltage(4400.0, 20.0, 1.0, isThreePhase = true)
-        assertEquals(220.0, monoV.calculatedValue, 0.001)
-        assertEquals(127.02, triV.calculatedValue, 0.01)
-    }
-
-    @Test
-    fun `potencia monofasica e trifasica`() {
         // 220 V × 16 A = 3520 W
-        val single = PowerCalculator.calculatePower(220.0, 16.0, 1.0)
-        assertEquals(3520.0, single.calculatedValue, 0.001)
-        assertEquals("3,52 kW (3.520 W)", single.formatted)
+        val power = PowerCalculator.calculatePower(220.0, 16.0, 1.0)
+        assertEquals(3520.0, power.calculatedValue, 0.001)
+        assertEquals("3,52 kW (3.520 W)", power.formatted)
+        assertEquals("P = V × I × FP", power.formulaUsed)
 
-        // √3 × 380 V × 32 A × 0,92 = 19.376,80 W
-        val threePhase = PowerCalculator.calculatePower(380.0, 32.0, 0.92, isThreePhase = true)
-        assertEquals(sqrt(3.0) * 380.0 * 32.0 * 0.92, threePhase.calculatedValue, 0.01)
-        assertEquals(19376.80, threePhase.calculatedValue, 0.1)
+        // 4400 W / 20 A = 220 V
+        val voltage = PowerCalculator.calculateVoltage(4400.0, 20.0, 1.0)
+        assertEquals(220.0, voltage.calculatedValue, 0.001)
+        assertEquals("V = P / (I × FP)", voltage.formulaUsed)
     }
 
     @Test

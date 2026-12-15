@@ -320,26 +320,24 @@ function vdAutoSec(dist,cur,volt,three){
   const ok=SEC.find(x=>cur<=x.a&&(dist===0||k*RHO*dist*cur/x.s/volt*100<=4));
   return ok?ok.s:SEC[SEC.length-1].s;
 }
-/* P = V·I·FP (×√3 no trifásico). FP precisa estar em (0, 1]: fora disso é erro,
-   sem ajuste silencioso. Só valida os campos usados no modo escolhido. */
-function powCalc(mode,w,v,a,pf,three){
-  const fc=three?Math.sqrt(3):1;
-  const form={I:three?"I = P / (√3 × V × FP)":"I = P / (V × FP)",
-              P:three?"P = √3 × V × I × FP":"P = V × I × FP",
-              V:three?"V = P / (√3 × I × FP)":"V = P / (I × FP)"}[mode];
+/* Calculadora: conta única, sem escolha de sistema — P = V·I·FP.
+   FP precisa estar em (0, 1]: fora disso é erro, sem ajuste silencioso.
+   Só valida os campos usados no modo escolhido. */
+function powCalc(mode,w,v,a,pf){
+  const form={I:"I = P / (V × FP)",P:"P = V × I × FP",V:"V = P / (I × FP)"}[mode];
   const bad=(x)=>!Number.isFinite(x)||x<=0;
   if(bad(pf)||pf>1)return{err:'O fator de potência deve ser maior que 0 e no máximo 1 (ex.: 0,92).',val:NaN,txt:'—',form};
   if(mode==='I'){
     if(bad(w)||bad(v))return{err:'Informe potência e tensão maiores que zero.',val:NaN,txt:'—',form};
-    const x=w/(v*fc*pf);return{err:null,val:x,txt:f(x,2)+" A",form};
+    const x=w/(v*pf);return{err:null,val:x,txt:f(x,2)+" A",form};
   }
   if(mode==='P'){
     if(bad(v)||bad(a))return{err:'Informe tensão e corrente maiores que zero.',val:NaN,txt:'—',form};
-    const x=v*a*fc*pf;
+    const x=v*a*pf;
     return{err:null,val:x,txt:x>=1000?`${f(x/1000,2)} kW (${f(x,0)} W)`:f(x,1)+" W",form};
   }
   if(bad(w)||bad(a))return{err:'Informe potência e corrente maiores que zero.',val:NaN,txt:'—',form};
-  const x=w/(a*fc*pf);return{err:null,val:x,txt:f(x,1)+" V",form};
+  const x=w/(a*pf);return{err:null,val:x,txt:f(x,1)+" V",form};
 }
 /* ===== data/DefaultSupplierData.kt ===== */
 const P_SIL=[1.45,1.85,2.20,2.85,4.55,7.30,11.10,18.80,29.50,45.90,63.50,91.20,130.50,179.00,228.00,285.00,347.80,446.40,552.00,728.00,900.00,1121.40,1408.00,1740.00];
@@ -853,7 +851,7 @@ const TABS={VD:'Queda Tensão',POWER:'Calculadora',PRICES:'Preço Cabos',TABLES:
    (Queda de Tensão: 30 m / 16 A / 220 V / monofásico / 2,5 mm²). */
 const CALC_KEY='cc_calc_inputs';
 const VD_DEF={dist:'30',sec:2.5,cur:'16',volt:'220',three:false};
-const PW_DEF={mode:'I',w:'3500',v:'220',a:'16',pf:'1,0',three:false};
+const PW_DEF={mode:'I',w:'3500',v:'220',a:'16',pf:'1,0'};
 function loadCalc(){
  try{
   const d=JSON.parse(localStorage.getItem(CALC_KEY));
@@ -867,10 +865,11 @@ function loadCalc(){
        sec:SEC.some(x=>x.s===vi.sec)?vi.sec:VD_DEF.sec,
        cur:txt(vi.cur,VD_DEF.cur),volt:txt(vi.volt,VD_DEF.volt),
        three:vi.three===true},
+   /* pi.three de versões antigas é ignorado: a Calculadora não tem
+      mais escolha de sistema, a conta é uma só (P = V × I × FP). */
    pw:{mode:['I','P','V'].includes(pi.mode)?pi.mode:PW_DEF.mode,
        w:txt(pi.w,PW_DEF.w),v:txt(pi.v,PW_DEF.v),
-       a:txt(pi.a,PW_DEF.a),pf:txt(pi.pf,PW_DEF.pf),
-       three:pi.three===true}};
+       a:txt(pi.a,PW_DEF.a),pf:txt(pi.pf,PW_DEF.pf)}};
  }catch(e){return{vd:{...VD_DEF},pw:{...PW_DEF}}}
 }
 const CALC0=loadCalc();
@@ -1313,16 +1312,15 @@ function vdRes(){const e=errorsFor();if(hasErr(e))return errCard(e);
  <div class="sp16"></div><button type="button" class="btn" onclick="A.toPrices(${v.sec},'${esc(v.dist)}')">Ver preço desta bitola (${ds(v.sec)} mm²) ${ic('arr',16)}</button>`}
 /* --- PowerOhmScreen --- */
 function pwScreen(){const p=st.pw,M=[['I','Ampères (I)'],['P','Potência (W)'],['V','Tensão (V)']];
- const tg=`<div class="g" role="group" aria-label="Tipo de sistema"><button type="button" class="ci ${!p.three?'on':''}" aria-pressed="${!p.three}" onclick="A.pw('three',false)"><b>Monofásico/Bifásico</b><small>P = V × I × FP</small></button><button type="button" class="ci ${p.three?'on':''}" aria-pressed="${p.three}" onclick="A.pw('three',true)"><b>Trifásico equilibrado</b><small>P = √3 × V × I × FP</small></button></div><div class="sp16"></div>`;
  const Q=(arr,k,sfx)=>`<div class="sp8"></div><div class="g">${arr.map(a=>`<button type="button" class="btn t f" onclick="A.pw('${k}','${a}');render()">${f(+a,0)} ${sfx}</button>`).join('')}</div><div class="sp12"></div>`;
  const FP=TF("Fator de Potência (cos φ / FP)",'',p.pf,"A.pw('pf',this.value)",'placeholder="1 para resistivo, 0,92 para motores"','pf');
  const inp={I:TF("Potência em Watts (W)",'',p.w,"A.pw('w',this.value)",'placeholder="Ex.: 5500 ou 7500"','w')+Q(["1200","3500","5500","7500"],'w','W')+TF("Tensão da Rede (V)",'',p.v,"A.pw('v',this.value)",'','v')+Q(["110","127","220","380"],'v','V')+FP,
   P:TF("Tensão da Rede (V)",'',p.v,"A.pw('v',this.value)",'','v')+'<div class="sp12"></div>'+TF("Corrente em Ampères (A)",'',p.a,"A.pw('a',this.value)",'','a')+Q(["10","16","20","32","40"],'a','A')+FP,
   V:TF("Potência em Watts (W)",'',p.w,"A.pw('w',this.value)",'','w')+'<div class="sp12"></div>'+TF("Corrente em Ampères (A)",'',p.a,"A.pw('a',this.value)",'','a')+'<div class="sp12"></div>'+FP}[p.mode];
- return{form:`<h1>Calculadora</h1><div class="sub">Lei de Ohm e Potência Elétrica (${p.three?'P = √3 × V × I × FP':'P = V × I × FP'})</div><div class="sp16"></div><div class="tabs" role="group" aria-label="Tipo de cálculo">${M.map(([k,l])=>`<button type="button" class="${p.mode===k?'on':''}" aria-pressed="${p.mode===k}" onclick="A.pw('mode','${k}')">${l}</button>`).join('')}</div><div style="height:14px"></div>${tg}${inp}`,res:pwRes}}
+ return{form:`<h1>Calculadora</h1><div class="sub">Lei de Ohm e Potência Elétrica (P = V × I × FP)</div><div class="sp16"></div><div class="tabs" role="group" aria-label="Tipo de cálculo">${M.map(([k,l])=>`<button type="button" class="${p.mode===k?'on':''}" aria-pressed="${p.mode===k}" onclick="A.pw('mode','${k}')">${l}</button>`).join('')}</div><div style="height:14px"></div>${inp}`,res:pwRes}}
 function pwRes(){const e=errorsFor();if(hasErr(e))return errCard(e);
  const p=st.pw,last=SEC[SEC.length-1];
- const r=powCalc(p.mode,num(p.w),num(p.v),num(p.a),num(p.pf),p.three);
+ const r=powCalc(p.mode,num(p.w),num(p.v),num(p.a),num(p.pf));
  if(r.err)return errCard({calc:r.err});
  const T={I:"Corrente Resultante (I)",P:"Potência Resultante (P)",V:"Tensão Resultante (V)"}[p.mode];let extra='';
  if(p.mode==='I'){const c=minCable(r.val),exceeds=r.val>last.a;

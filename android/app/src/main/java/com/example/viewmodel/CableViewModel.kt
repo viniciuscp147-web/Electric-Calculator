@@ -150,9 +150,6 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
     private val _powerFactor = MutableStateFlow(preferences.powerFactor ?: "1,0")
     val powerFactor: StateFlow<String> = _powerFactor.asStateFlow()
 
-    private val _powerIsThreePhase = MutableStateFlow(preferences.powerIsThreePhase ?: false)
-    val powerIsThreePhase: StateFlow<Boolean> = _powerIsThreePhase.asStateFlow()
-
     // --- Cable Pricing State ---
     private val _selectedSection = MutableStateFlow(2.5)
     val selectedSection: StateFlow<Double> = _selectedSection.asStateFlow()
@@ -441,7 +438,6 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
         _powerVolts.value = "220"
         _powerCurrent.value = "16"
         _powerFactor.value = "1,0"
-        _powerIsThreePhase.value = false
         _budgetItems.value = emptyList()
         _clientName.value = ""
         _projectName.value = ""
@@ -556,11 +552,6 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
         preferences.powerFactor = value
     }
 
-    fun setPowerIsThreePhase(threePhase: Boolean) {
-        _powerIsThreePhase.value = threePhase
-        preferences.powerIsThreePhase = threePhase
-    }
-
     fun getPowerCalcResult(): PowerCalcResult {
         val w = PtBrNumbers.parse(_powerWatts.value) ?: 0.0
         val v = PtBrNumbers.parse(_powerVolts.value) ?: 0.0
@@ -568,12 +559,13 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
         // FP inválido (vazio, 0 ou > 1) NÃO vira 1,0: o resultado é marcado
         // como inválido e a tela pede a correção no campo.
         val pf = PtBrNumbers.parse(_powerFactor.value) ?: 0.0
-        val threePhase = _powerIsThreePhase.value
 
+        // Conta única (P = V × I × FP): a Calculadora não tem escolha de
+        // sistema; preferência antiga de trifásico é simplesmente ignorada.
         return when (_powerMode.value) {
-            PowerCalcMode.CALCULATE_CURRENT -> PowerCalculator.calculateCurrent(w, v, pf, threePhase)
-            PowerCalcMode.CALCULATE_POWER -> PowerCalculator.calculatePower(v, a, pf, threePhase)
-            PowerCalcMode.CALCULATE_VOLTAGE -> PowerCalculator.calculateVoltage(w, a, pf, threePhase)
+            PowerCalcMode.CALCULATE_CURRENT -> PowerCalculator.calculateCurrent(w, v, pf)
+            PowerCalcMode.CALCULATE_POWER -> PowerCalculator.calculatePower(v, a, pf)
+            PowerCalcMode.CALCULATE_VOLTAGE -> PowerCalculator.calculateVoltage(w, a, pf)
         }
     }
 
