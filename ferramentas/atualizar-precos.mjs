@@ -106,7 +106,9 @@ async function pesquisarPrecos() {
     );
     if (resposta.ok) { modeloUsado = modelo; break; }
     ultimoErro = `Gemini (${modelo}) respondeu ${resposta.status}: ${(await resposta.text()).slice(0, 500)}`;
-    if (resposta.status !== 404) falhar(ultimoErro);
+    // 404 = modelo aposentado; 429 = sem cota neste modelo (a busca no
+    // Google tem cota separada por modelo). Nos dois casos tenta o próximo.
+    if (resposta.status !== 404 && resposta.status !== 429) falhar(ultimoErro);
     resposta = null;
   }
   if (!resposta) falhar(ultimoErro || 'nenhum modelo do Gemini respondeu.');
