@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cores da marca (mesma identidade laranja/slate da versão web).
+     O tema Compose fica em ui/theme/Color.kt; estes valores servem para
+     recursos XML (ícone, splash, etc.). -->
+<resources>
+    <color name="brand_primary">#FFC2410C</color>
+    <color name="brand_primary_dark">#FF9A3412</color>
+    <color name="brand_secondary">#FF0284C7</color>
+    <color name="slate_background_light">#FFF8FAFC</color>
+    <color name="slate_background_dark">#FF0F172A</color>
+    <color name="slate_surface_dark">#FF1E293B</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
