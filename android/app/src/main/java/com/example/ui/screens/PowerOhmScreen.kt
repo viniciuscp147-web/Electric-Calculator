@@ -105,7 +105,7 @@ fun PowerOhmScreen(
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
                     )
                     Text(
-                        text = "Lei de Ohm e Potência Elétrica (P = V × I × FP)",
+                        text = if (isThreePhase) "Lei de Ohm e Potência Elétrica (P = √3 × V × I × FP)" else "Lei de Ohm e Potência Elétrica (P = V × I × FP)",
                         style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
 
@@ -115,7 +115,7 @@ fun PowerOhmScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    CircuitTypeSelector(circuitType = if (isThreePhase) CircuitType.THREE_PHASE else CircuitType.SINGLE_OR_TWO_PHASE, onSelect = { viewModel.setPowerIsThreePhase(it == CircuitType.THREE_PHASE) })
+                    CircuitTypeSelector(circuitType = if (isThreePhase) CircuitType.THREE_PHASE else CircuitType.SINGLE_OR_TWO_PHASE, onSelect = { viewModel.setPowerIsThreePhase(it == CircuitType.THREE_PHASE) }, powerCalculator = true)
 
                     Spacer(modifier = Modifier.height(14.dp))
 
@@ -171,7 +171,7 @@ fun PowerOhmScreen(
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                 )
                 Text(
-                    text = "Lei de Ohm e Potência Elétrica (P = V × I × FP)",
+                    text = if (isThreePhase) "Lei de Ohm e Potência Elétrica (P = √3 × V × I × FP)" else "Lei de Ohm e Potência Elétrica (P = V × I × FP)",
                     style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
 
@@ -181,7 +181,7 @@ fun PowerOhmScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                CircuitTypeSelector(circuitType = if (isThreePhase) CircuitType.THREE_PHASE else CircuitType.SINGLE_OR_TWO_PHASE, onSelect = { viewModel.setPowerIsThreePhase(it == CircuitType.THREE_PHASE) })
+                CircuitTypeSelector(circuitType = if (isThreePhase) CircuitType.THREE_PHASE else CircuitType.SINGLE_OR_TWO_PHASE, onSelect = { viewModel.setPowerIsThreePhase(it == CircuitType.THREE_PHASE) }, powerCalculator = true)
 
                 Spacer(modifier = Modifier.height(14.dp))
 

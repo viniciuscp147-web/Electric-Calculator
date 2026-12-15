@@ -11,6 +11,8 @@ import com.example.ui.theme.CableYellow
 /**
  * Standard Brazilian electrical cable cross-sections (NBR NM 247-3 / NBR 5410)
  * Flexible copper conductors (750V / 1kV, Classe 5, PVC 70°C).
+ * Ampacidades: NBR 5410, tabela 36, método B1, PVC, 2 condutores
+ * carregados (a mesma coluna para todas as seções, até 1.000 mm²).
  */
 data class CableSectionInfo(
     val sectionMm2: Double,
@@ -38,8 +40,24 @@ object StandardCableSections {
         CableSectionInfo(50.0, "50,0 mm²", 151.0, 125, "Alimentadores industriais e comerciais pesados", 480.0, 12.1),
         CableSectionInfo(70.0, "70,0 mm²", 192.0, 175, "Grandes centros de medição e alimentadores primários", 672.0, 14.2),
         CableSectionInfo(95.0, "95,0 mm²", 232.0, 200, "Distribuição pesada e entradas de edifícios", 912.0, 16.5),
-        CableSectionInfo(120.0, "120,0 mm²", 269.0, 250, "Alimentação de transformadores e grandes quadros", 1152.0, 18.2)
+        CableSectionInfo(120.0, "120,0 mm²", 269.0, 250, "Alimentação de transformadores e grandes quadros", 1152.0, 18.2),
+        CableSectionInfo(150.0, "150,0 mm²", 309.0, 300, "Alimentadores de grande porte e quadros gerais", 1440.0, 19.8),
+        CableSectionInfo(185.0, "185,0 mm²", 353.0, 350, "Alimentadores de grande porte e quadros gerais", 1776.0, 21.3),
+        CableSectionInfo(240.0, "240,0 mm²", 415.0, 400, "Alimentadores principais de edifícios e indústrias", 2304.0, 23.5),
+        CableSectionInfo(300.0, "300,0 mm²", 477.0, 450, "Alimentadores principais de edifícios e indústrias", 2880.0, 25.5),
+        CableSectionInfo(400.0, "400,0 mm²", 571.0, 500, "Entradas de força e alimentadores industriais", 3840.0, 28.6),
+        CableSectionInfo(500.0, "500,0 mm²", 656.0, 630, "Entradas de força e alimentadores industriais", 4800.0, 31.2),
+        CableSectionInfo(630.0, "630,0 mm²", 758.0, 700, "Subestações e alimentadores de grande porte", 6048.0, 34.3),
+        CableSectionInfo(800.0, "800,0 mm²", 881.0, 800, "Subestações e alimentadores de grande porte", 7680.0, 37.9),
+        CableSectionInfo(1000.0, "1.000,0 mm²", 1012.0, 1000, "Subestações e alimentadores de grande porte", 9600.0, 41.7)
     )
+
+    /**
+     * Bitolas com preço nas tabelas de fornecedores (até 120 mm²). As
+     * maiores (150–1.000 mm²) entram nos cálculos, mas ainda não têm
+     * preço na base: nada de preço inventado em Cabos/Orçamento.
+     */
+    val PRICE_SECTIONS: List<CableSectionInfo> = ALL.filter { it.sectionMm2 <= 120.0 }
 
     fun getBySection(section: Double): CableSectionInfo {
         return ALL.find { it.sectionMm2 == section }

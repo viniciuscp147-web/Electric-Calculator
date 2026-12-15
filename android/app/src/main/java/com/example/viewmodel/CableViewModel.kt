@@ -84,8 +84,9 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
     private val _pendingDeleteReauth = MutableStateFlow<String?>(null)
     val pendingDeleteReauth: StateFlow<String?> = _pendingDeleteReauth.asStateFlow()
 
-    // Tema manual (null = segue o aparelho)
-    private val _themeMode = MutableStateFlow<ThemeMode?>(preferences.themeMode)
+    // Tema: sem preferência salva, o padrão é CLARO (com o botão Claro
+    // marcado). Nunca fica nenhum dos dois sem marcação.
+    private val _themeMode = MutableStateFlow<ThemeMode?>(preferences.themeMode ?: ThemeMode.LIGHT)
     val themeMode: StateFlow<ThemeMode?> = _themeMode.asStateFlow()
 
     // Busca do precos.json central em andamento ("Atualizando valores...")
@@ -344,7 +345,7 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
             _authBusy.value = false
             result.onSuccess {
                 _authInfo.value = "Se existir uma conta com esse e-mail, enviamos " +
-                    "um link para redefinir a senha. Confira sua caixa de entrada."
+                    "um e-mail de confirmação. Abra ele e toque no link para criar a nova senha."
             }.onFailure { error ->
                 _authError.value = error.message ?: "Não foi possível enviar o e-mail."
             }
@@ -427,7 +428,7 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun wipeLocalUserData() {
         repository.clearAllLocalDataAndReseed()
         preferences.clearAll(getApplication<Application>())
-        _themeMode.value = null
+        _themeMode.value = ThemeMode.LIGHT
         // Últimos valores apagados junto: telas voltam ao padrão sem
         // regravar nada nas preferências (atribuição direta, sem setter).
         _vdDistance.value = "30"

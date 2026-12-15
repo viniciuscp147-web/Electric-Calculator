@@ -234,7 +234,7 @@ fun SupplierTablesScreen(
             Spacer(modifier = Modifier.height(8.dp))
         }
 
-        items(StandardCableSections.ALL) { sec ->
+        items(StandardCableSections.PRICE_SECTIONS) { sec ->
             val pricePerMeter = activeTable?.getPrice(sec.sectionMm2) ?: 0.0
             val pricePerRoll = activeTable?.getRollPrice(sec.sectionMm2) ?: 0.0
 

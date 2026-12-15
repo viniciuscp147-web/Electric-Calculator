@@ -29,8 +29,9 @@ escuro para escolher dentro do aplicativo (a escolha fica lembrada).
   o cabo não aguenta a corrente ou quando nem a maior bitola resolve
   (condutores em paralelo ou barramento). Os botões de seção que não podem
   ser usados ficam vermelhos, qualquer que seja o problema (não suporta a
-  corrente, a queda passa de 4% ou os dois); a seção selecionada fica com
-  fundo branco e só o contorno preto, sem preenchimento colorido. Sem selo
+  corrente, a queda passa de 4% ou os dois); a seção selecionada ganha uma
+  linha preta fina em volta — meio branco quando pode ser usada e meio
+  vermelho clarinho quando não pode. Sem selo
   no topo da caixa de resultado: os avisos ficam embaixo dos resultados —
   verde quando o cabo pode ser usado e vermelhos clarinhos, com o porquê,
   quando não pode. Ao mudar distância, corrente,
@@ -39,13 +40,16 @@ escuro para escolher dentro do aplicativo (a escolha fica lembrada).
   distância (queda 0%, só a capacidade de corrente manda). A tela lembra os
   últimos valores usados (distância, corrente, tensão, sistema e seção)
   neste aparelho e volta com eles ao reabrir.
-- **Calculadora** — potência e Lei de Ohm: — corrente, potência ou tensão a partir dos outros
-  valores (P = V·I·FP, ×√3 no trifásico), com fator de potência validado,
+- **Calculadora** — potência e Lei de Ohm: corrente, potência ou tensão a partir dos outros
+  valores, com seletor Monofásico/Bifásico (P = V·I·FP) ou Trifásico
+  equilibrado (P = √3·V·I·FP) que muda o resultado na hora, fator de
+  potência validado,
   sugestão de bitola e disjuntor (Curva C) pelo Método B1 da NBR 5410,
   atalhos rápidos de disjuntores comuns e botão para levar a corrente direto
   ao cálculo de queda de tensão. Também lembra os últimos valores usados
   neste aparelho e volta com eles ao reabrir.
-- **Preços de cabos** — por bitola (0,5–120 mm²) e metragem, com desconto em
+- **Preços de cabos** — por bitola (0,5–120 mm² nas tabelas de preço; os
+  cálculos de queda de tensão e a Calculadora vão até 1.000 mm²) e metragem, com desconto em
   rolos fechados de 100 m e peso estimado de cobre. No Android, também dá
   para escolher a cor da isolação.
 - **Tabelas de fornecedores** — Sil, Cobrecom e Prysmian, atualizadas

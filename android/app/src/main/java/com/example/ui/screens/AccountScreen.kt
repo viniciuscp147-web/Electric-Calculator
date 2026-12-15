@@ -68,7 +68,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.ThemeMode
 import com.example.viewmodel.CableViewModel
 
-private enum class AccountForm { LOGIN, CREATE }
+private enum class AccountForm { LOGIN, CREATE, FORGOT }
 
 /**
  * Tela de conta: entrar (Google ou e-mail/senha), criar conta, esqueci
@@ -316,7 +316,11 @@ fun AccountScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (form == AccountForm.LOGIN) "Entrar" else "Criar conta",
+                            text = when (form) {
+                                AccountForm.LOGIN -> "Entrar"
+                                AccountForm.CREATE -> "Criar conta"
+                                AccountForm.FORGOT -> "Esqueci minha senha"
+                            },
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
@@ -375,6 +379,16 @@ fun AccountScreen(
                         }
 
                         Spacer(modifier = Modifier.height(14.dp))
+                    } else if (form == AccountForm.FORGOT) {
+                        Text(
+                            text = "Informe só o seu e-mail. Enviamos um e-mail de " +
+                                "confirmação: é só tocar no link dele para criar a " +
+                                "nova senha — não precisa da senha antiga nem digitar código.",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
                     } else {
                         OutlinedTextField(
                             value = nameInput,
@@ -408,6 +422,7 @@ fun AccountScreen(
                         shape = RoundedCornerShape(10.dp)
                     )
 
+                    if (form != AccountForm.FORGOT) {
                     Spacer(modifier = Modifier.height(10.dp))
 
                     OutlinedTextField(
@@ -445,6 +460,7 @@ fun AccountScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp)
                     )
+                    }
 
                     if (form == AccountForm.LOGIN) {
                         Row(
@@ -454,10 +470,12 @@ fun AccountScreen(
                             TextButton(
                                 enabled = !authBusy,
                                 onClick = {
-                                    attempted = true
-                                    if (emailError == null) {
-                                        viewModel.sendPasswordReset(emailInput.trim())
-                                    }
+                                    // Recuperação NUNCA pede a senha atual:
+                                    // abre a tela só com o e-mail (já
+                                    // preenchido se foi digitado no login).
+                                    form = AccountForm.FORGOT
+                                    attempted = false
+                                    viewModel.clearAuthMessages()
                                 }
                             ) {
                                 Text("Esqueci minha senha", fontSize = 13.sp)
@@ -491,6 +509,9 @@ fun AccountScreen(
                                         nameInput.trim(), emailInput.trim(), passwordInput
                                     )
                                 }
+                                AccountForm.FORGOT -> if (emailError == null) {
+                                    viewModel.sendPasswordReset(emailInput.trim())
+                                }
                             }
                         },
                         enabled = !authBusy,
@@ -501,7 +522,11 @@ fun AccountScreen(
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Text(
-                            if (form == AccountForm.LOGIN) "Entrar" else "Criar conta",
+                            when (form) {
+                                AccountForm.LOGIN -> "Entrar"
+                                AccountForm.CREATE -> "Criar conta"
+                                AccountForm.FORGOT -> "Enviar e-mail de redefinição"
+                            },
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -512,7 +537,19 @@ fun AccountScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        if (form == AccountForm.LOGIN) {
+                        if (form == AccountForm.FORGOT) {
+                            Text(
+                                text = "Voltar para o login",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.clickable {
+                                    form = AccountForm.LOGIN
+                                    attempted = false
+                                    viewModel.clearAuthMessages()
+                                }
+                            )
+                        } else if (form == AccountForm.LOGIN) {
                             Text(
                                 text = "Não tem conta? ",
                                 fontSize = 13.sp,
@@ -604,11 +641,7 @@ fun AccountScreen(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 Text(
-                    text = if (themeMode == null) {
-                        "Seguindo o aparelho. Toque para escolher."
-                    } else {
-                        "Sua escolha fica guardada neste aparelho."
-                    },
+                    text = "Sua escolha fica guardada neste aparelho. Sem escolha, fica o claro.",
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -621,7 +654,7 @@ fun AccountScreen(
                     ThemeOption(
                         label = "Claro",
                         icon = Icons.Default.LightMode,
-                        selected = themeMode == ThemeMode.LIGHT,
+                        selected = (themeMode ?: ThemeMode.LIGHT) == ThemeMode.LIGHT,
                         onClick = { viewModel.setThemeMode(ThemeMode.LIGHT) },
                         modifier = Modifier.weight(1f)
                     )

@@ -205,7 +205,9 @@ class AuthManager(private val appContext: Context) {
             auth.sendPasswordResetEmail(email).awaitTask()
             Result.success(Unit)
         } catch (e: FirebaseAuthInvalidUserException) {
-            Result.failure(AuthFailure(MSG_NO_ACCOUNT))
+            // Sucesso genérico: a recuperação não revela se a conta
+            // existe (proteção de enumeração mantida).
+            Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(mapCommonError(e))
         }

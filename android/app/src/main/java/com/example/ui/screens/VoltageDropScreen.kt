@@ -172,7 +172,7 @@ fun VoltageDropScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Button(
-                        enabled = inputsValid,
+                        enabled = inputsValid && section <= 120.0,
                         onClick = {
                             viewModel.selectSection(section)
                             viewModel.setMetersInput(distance)
@@ -183,7 +183,7 @@ fun VoltageDropScreen(
                             .height(52.dp),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Ver Preço e Tabela desta Bitola (${PtBrNumbers.formatSection(section)})")
+                        Text(if (section <= 120.0) "Ver Preço e Tabela desta Bitola (${PtBrNumbers.formatSection(section)})" else "Preço desta bitola ainda não está nas tabelas (até 120 mm²)")
                         Spacer(modifier = Modifier.width(8.dp))
                         Icon(Icons.Default.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
                     }
@@ -248,7 +248,7 @@ fun VoltageDropScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Button(
-                    enabled = inputsValid,
+                    enabled = inputsValid && section <= 120.0,
                     onClick = {
                         viewModel.selectSection(section)
                         viewModel.setMetersInput(distance)
@@ -259,7 +259,7 @@ fun VoltageDropScreen(
                         .height(48.dp),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Ver Preço e Tabela desta Bitola (${PtBrNumbers.formatSection(section)})")
+                    Text(if (section <= 120.0) "Ver Preço e Tabela desta Bitola (${PtBrNumbers.formatSection(section)})" else "Preço desta bitola ainda não está nas tabelas (até 120 mm²)")
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(Icons.Default.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
                 }
@@ -273,7 +273,10 @@ fun VoltageDropScreen(
 @Composable
 internal fun CircuitTypeSelector(
     circuitType: CircuitType,
-    onSelect: (CircuitType) -> Unit
+    onSelect: (CircuitType) -> Unit,
+    // Na Calculadora o fator é 1 (mono/bi) ou √3 (trifásico) na fórmula
+    // da potência; K = 2 / K = √3 é o fator da queda de tensão.
+    powerCalculator: Boolean = false
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -298,7 +301,7 @@ internal fun CircuitTypeSelector(
                     color = if (circuitType == CircuitType.SINGLE_OR_TWO_PHASE) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "2 condutores, K = 2",
+                    text = if (powerCalculator) "P = V × I × FP" else "2 condutores, K = 2",
                     fontSize = 10.sp,
                     color = if (circuitType == CircuitType.SINGLE_OR_TWO_PHASE) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 )
@@ -324,7 +327,7 @@ internal fun CircuitTypeSelector(
                     color = if (circuitType == CircuitType.THREE_PHASE) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "3/4 condutores, K = √3",
+                    text = if (powerCalculator) "P = √3 × V × I × FP" else "3/4 condutores, K = √3",
                     fontSize = 10.sp,
                     color = if (circuitType == CircuitType.THREE_PHASE) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 )
@@ -464,15 +467,16 @@ private fun SectionSelector(
                     SectionUsability.OK
                 }
                 val scheme = MaterialTheme.colorScheme
-                // Selecionado: fundo branco (superfície no escuro) e só a
-                // voltinha preta (clara no escuro), sem preenchimento
-                // colorido — utilizável ou não.
+                // Selecionado: linha preta fina em volta (clara no escuro).
+                // Utilizável: meio branco (superfície no escuro).
+                // Vermelho/inutilizável: o meio continua vermelho
+                // clarinho, porque aquele quadradinho é vermelho.
                 val (container, content, borderColor) = when {
                     isSelected && usability == SectionUsability.OK -> Triple(
                         scheme.surface, scheme.onSurface, scheme.onSurface
                     )
                     isSelected -> Triple(
-                        scheme.surface, scheme.error, scheme.onSurface
+                        scheme.errorContainer, scheme.onErrorContainer, scheme.onSurface
                     )
                     usability == SectionUsability.OK -> Triple(
                         scheme.surfaceVariant, scheme.onSurfaceVariant, scheme.primary
@@ -497,10 +501,10 @@ private fun SectionSelector(
                         .testTag("vd_section_${sec.sectionMm2}"),
                     color = container,
                     contentColor = content,
-                    // Selecionado ganha só a voltinha preta bem visível
-                    // (clara no tema escuro), sem fundo colorido.
+                    // Selecionado ganha a linha preta fina em volta
+                    // (clara no tema escuro).
                     border = when {
-                        isSelected -> BorderStroke(2.5.dp, scheme.onSurface)
+                        isSelected -> BorderStroke(1.5.dp, scheme.onSurface)
                         usability != SectionUsability.OK -> BorderStroke(1.5.dp, borderColor)
                         else -> null
                     },
@@ -656,7 +660,7 @@ fun VoltageDropResultCard(result: VoltageDropResult, distanceMeters: Double = 0.
                     } else {
                         "Este cabo não suporta a corrente da carga. " +
                             "Ele suporta no máximo ${PtBrNumbers.formatTrimmed(result.sectionAmpacityA)} A. " +
-                            "Nem a maior bitola padrão (120 mm²) resolve neste circuito. " +
+                            "Nem a maior bitola padrão (1.000 mm²) resolve neste circuito. " +
                             "Divida a carga, aproxime o quadro ou use um alimentador dedicado."
                     },
                     containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
@@ -683,7 +687,7 @@ fun VoltageDropResultCard(result: VoltageDropResult, distanceMeters: Double = 0.
                             "Escolha uma seção maior: no mínimo ${PtBrNumbers.formatSection(result.suggestedSectionMm2)}."
                     } else {
                         "A queda de tensão passa do limite de 4%. " +
-                            "Nem a maior bitola padrão (120 mm²) mantém a queda em até 4% neste circuito. " +
+                            "Nem a maior bitola padrão (1.000 mm²) mantém a queda em até 4% neste circuito. " +
                             "Divida a carga, aproxime o quadro ou use um alimentador dedicado."
                     },
                     containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),

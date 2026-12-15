@@ -47,7 +47,7 @@ data class VoltageDropResult(
     val totalPowerLossWatts: Double,
     /** `false` quando alguma entrada era inválida (zero/negativa): os valores acima não devem ser exibidos como resultado. */
     val isValid: Boolean = true,
-    /** `false` quando nem a maior bitola padrão (120 mm²) mantém a queda em até 4%. */
+    /** `false` quando nem a maior bitola padrão (1.000 mm²) mantém a queda em até 4%. */
     val suggestedSectionMeetsLimit: Boolean = true,
     /** Capacidade de corrente (ampacidade B1) da seção escolhida. */
     val sectionAmpacityA: Double = 0.0,
@@ -169,7 +169,7 @@ object VoltageDropCalculator {
      * Menor seção utilizável no caso atual: aguenta a corrente E (com
      * distância > 0) mantém a queda em até 4%. Distância 0 ignora a
      * queda. Entrada inválida/incompleta devolve null (nada troca de
-     * seção). Se nenhuma seção servir, devolve a maior (120 mm²).
+     * seção). Se nenhuma seção servir, devolve a maior (1.000 mm²).
      */
     fun smallestUsableSection(
         distanceMeters: Double,

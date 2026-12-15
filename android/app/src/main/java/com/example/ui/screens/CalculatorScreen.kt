@@ -417,7 +417,7 @@ private fun SectionGaugeSelector(
             contentPadding = PaddingValues(vertical = 4.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            items(StandardCableSections.ALL) { sec ->
+            items(StandardCableSections.PRICE_SECTIONS) { sec ->
                 val isSelected = sec.sectionMm2 == selectedSection
                 val priceForSec = activeTable?.getPrice(sec.sectionMm2) ?: 0.0
 

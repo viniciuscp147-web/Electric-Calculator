@@ -7,13 +7,25 @@ import java.io.File
 
 /**
  * Regras visuais pedidas após o teste no celular:
- * - seção selecionada com fundo branco (superfície no escuro) e só a
- *   voltinha preta (clara no escuro), sem preenchimento colorido;
+ * - seção selecionada com linha preta fina em volta: meio branco
+ *   (superfície no escuro) quando utilizável e meio vermelho clarinho
+ *   quando inutilizável;
  * - nenhum selo no topo da caixa de resultado;
  * - todos os avisos embaixo dos resultados (verde quando pode usar,
  *   vermelhos quando não pode).
  */
 class VoltageDropUiRulesTest {
+
+    private fun sourceOf(rel: String): String {
+        val candidates = listOf(
+            File("src/main/java/com/example/$rel"),
+            File("app/src/main/java/com/example/$rel"),
+            File("../app/src/main/java/com/example/$rel")
+        )
+        val file = candidates.firstOrNull { it.exists() }
+            ?: error("$rel não encontrado a partir de ${File(".").absolutePath}")
+        return file.readText()
+    }
 
     private fun screenSource(): String {
         val candidates = listOf(
@@ -27,14 +39,64 @@ class VoltageDropUiRulesTest {
     }
 
     @Test
-    fun `selecionado sem preenchimento colorido`() {
+    fun `selecionado com linha preta fina e meio conforme a cor`() {
         val src = screenSource()
         assertTrue(src.contains("isSelected && usability == SectionUsability.OK -> Triple("))
+        // Utilizável selecionado: meio branco.
         assertTrue(src.contains("scheme.surface, scheme.onSurface, scheme.onSurface"))
-        assertTrue(src.contains("scheme.surface, scheme.error, scheme.onSurface"))
-        assertTrue(src.contains("BorderStroke(2.5.dp, scheme.onSurface)"))
+        // Vermelho selecionado: meio continua vermelho clarinho.
+        assertTrue(src.contains("scheme.errorContainer, scheme.onErrorContainer, scheme.onSurface"))
+        // Linha preta fina (não mais 2.5.dp).
+        assertTrue(src.contains("BorderStroke(1.5.dp, scheme.onSurface)"))
+        assertFalse(src.contains("BorderStroke(2.5.dp"))
         assertFalse(src.contains("if (isSelected) scheme.primary"))
         assertFalse(src.contains("if (isSelected) scheme.error else"))
+    }
+
+    @Test
+    fun `rotulos do seletor de sistema por tela`() {
+        val src = screenSource()
+        // Queda de Tensão mantém K = 2 / K = √3.
+        assertTrue(src.contains("\"2 condutores, K = 2\""))
+        assertTrue(src.contains("\"3/4 condutores, K = √3\""))
+        // Calculadora mostra a fórmula da potência (fator 1 ou √3).
+        assertTrue(src.contains("\"P = V × I × FP\""))
+        assertTrue(src.contains("\"P = √3 × V × I × FP\""))
+        assertTrue(src.contains("powerCalculator: Boolean = false"))
+    }
+
+    @Test
+    fun `aparencia padrao claro marcado`() {
+        // Sem preferência salva: tema claro e botão Claro marcado.
+        val vm = sourceOf("viewmodel/CableViewModel.kt")
+        assertTrue(vm.contains("preferences.themeMode ?: ThemeMode.LIGHT"))
+        val main = sourceOf("MainActivity.kt")
+        assertTrue(main.contains("val darkTheme = themeMode == ThemeMode.DARK"))
+        assertFalse(main.contains("isSystemInDarkTheme()"))
+        val account = sourceOf("ui/screens/AccountScreen.kt")
+        assertTrue(account.contains("selected = (themeMode ?: ThemeMode.LIGHT) == ThemeMode.LIGHT"))
+        assertTrue(account.contains("selected = themeMode == ThemeMode.DARK"))
+        assertFalse(account.contains("Seguindo o aparelho"))
+    }
+
+    @Test
+    fun `esqueci minha senha so pede o email`() {
+        val account = sourceOf("ui/screens/AccountScreen.kt")
+        // Apertar "Esqueci minha senha" abre a tela de recuperação, sem
+        // validar/exigir a senha atual.
+        assertTrue(account.contains("enum class AccountForm { LOGIN, CREATE, FORGOT }"))
+        assertTrue(account.contains("form = AccountForm.FORGOT"))
+        assertTrue(account.contains("if (form != AccountForm.FORGOT)"))
+        assertTrue(account.contains("Enviar e-mail de redefinição"))
+        assertTrue(account.contains("Voltar para o login"))
+        assertTrue(account.contains("AccountForm.FORGOT -> if (emailError == null)"))
+        assertTrue(account.contains("viewModel.sendPasswordReset(emailInput.trim())"))
+        // Sucesso genérico, sem revelar se a conta existe.
+        val auth = sourceOf("data/AuthManager.kt")
+        val reset = auth.substringAfter("suspend fun sendPasswordReset")
+        assertTrue(reset.contains("FirebaseAuthInvalidUserException"))
+        assertTrue(reset.contains("Result.success(Unit)"))
+        assertFalse(reset.substringBefore("fun logout").contains("MSG_NO_ACCOUNT"))
     }
 
     @Test

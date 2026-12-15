@@ -3,6 +3,7 @@ package com.example
 import com.example.model.CircuitType
 import com.example.model.PowerCalculator
 import com.example.model.SectionUsability
+import com.example.model.StandardCableSections
 import com.example.model.VoltageDropCalculator
 import com.example.model.VoltageDropStatus
 import org.junit.Assert.assertEquals
@@ -124,11 +125,16 @@ class ElectricalCalculationsTest {
     }
 
     @Test
-    fun `nem 120mm2 resolve circuito extremo`() {
-        // 500 m, 200 A, 220 V: S_mín = 477 mm², acima da maior bitola padrão
+    fun `circuito extremo usa bitola acima de 120mm2`() {
+        // 500 m, 200 A, 220 V: S_mín = 477 mm² → sugere 500 mm² (antes
+        // parava em 120 mm² e não resolvia).
         val result = VoltageDropCalculator.calculate(500.0, 120.0, 200.0, 220.0, CircuitType.SINGLE_OR_TWO_PHASE)
-        assertEquals(120.0, result.suggestedSectionMm2, 0.0)
-        assertFalse(result.suggestedSectionMeetsLimit)
+        assertEquals(500.0, result.suggestedSectionMm2, 0.0)
+        assertTrue(result.suggestedSectionMeetsLimit)
+        // Nem 1.000 mm² resolve: 5.000 m, 200 A → sugere 1.000 sem atender.
+        val extreme = VoltageDropCalculator.calculate(5000.0, 1000.0, 200.0, 220.0, CircuitType.SINGLE_OR_TWO_PHASE)
+        assertEquals(1000.0, extreme.suggestedSectionMm2, 0.0)
+        assertFalse(extreme.suggestedSectionMeetsLimit)
     }
 
     @Test
@@ -182,15 +188,67 @@ class ElectricalCalculationsTest {
             2.5,
             VoltageDropCalculator.smallestUsableSection(30.0, 16.0, 220.0, mono)!!, 0.0
         )
-        // Nenhuma serve (500 m, 200 A): maior seção, 120 mm².
+        // 500 m, 200 A, 220 V: precisa S >= 477,3 mm² para a queda e
+        // aguenta a corrente: a mínima agora é 500 mm² (antes parava em 120).
         assertEquals(
-            120.0,
+            500.0,
             VoltageDropCalculator.smallestUsableSection(500.0, 200.0, 220.0, mono)!!, 0.0
+        )
+        // Nenhuma serve (5.000 m, 200 A): maior seção, 1.000 mm².
+        assertEquals(
+            1000.0,
+            VoltageDropCalculator.smallestUsableSection(5000.0, 200.0, 220.0, mono)!!, 0.0
         )
         // Entrada inválida/incompleta: null, sem trocar a seção.
         assertEquals(null, VoltageDropCalculator.smallestUsableSection(-1.0, 16.0, 220.0, mono))
         assertEquals(null, VoltageDropCalculator.smallestUsableSection(30.0, 0.0, 220.0, mono))
         assertEquals(null, VoltageDropCalculator.smallestUsableSection(30.0, 16.0, 0.0, mono))
+    }
+
+    @Test
+    fun `bitolas padronizadas completas ate 1000 mm2`() {
+        // Lista completa, sem pular nenhuma acima de 120 mm².
+        assertEquals(
+            listOf(0.5, 0.75, 1.0, 1.5, 2.5, 4.0, 6.0, 10.0, 16.0, 25.0, 35.0,
+                50.0, 70.0, 95.0, 120.0, 150.0, 185.0, 240.0, 300.0, 400.0,
+                500.0, 630.0, 800.0, 1000.0),
+            StandardCableSections.ALL.map { it.sectionMm2 }
+        )
+        // Ampacidades das novas: NBR 5410 tabela 36, método B1, PVC,
+        // 2 condutores carregados (mesma coluna das atuais).
+        val expected = mapOf(
+            150.0 to 309.0, 185.0 to 353.0, 240.0 to 415.0, 300.0 to 477.0,
+            400.0 to 571.0, 500.0 to 656.0, 630.0 to 758.0, 800.0 to 881.0,
+            1000.0 to 1012.0
+        )
+        for ((sec, amp) in expected) {
+            assertEquals(amp, StandardCableSections.getBySection(sec).nominalCurrentA, 0.0)
+        }
+        // Preços só até 120 mm² (sem preço inventado para as novas).
+        assertEquals(120.0, StandardCableSections.PRICE_SECTIONS.last().sectionMm2, 0.0)
+        assertEquals(15, StandardCableSections.PRICE_SECTIONS.size)
+        // Corrente alta com distância 0 seleciona acima de 120:
+        // 300 A não cabe em 120 (269 A); mínima é 150 mm² (309 A).
+        assertEquals(
+            150.0,
+            VoltageDropCalculator.smallestUsableSection(
+                0.0, 300.0, 220.0, CircuitType.SINGLE_OR_TWO_PHASE
+            )!!, 0.0
+        )
+        // Impossível: 2.000 A nem em 1.000 mm² (1.012 A) — seleciona
+        // 1.000 e o quadradinho fica vermelho (não aguenta a corrente).
+        assertEquals(
+            1000.0,
+            VoltageDropCalculator.smallestUsableSection(
+                0.0, 2000.0, 220.0, CircuitType.SINGLE_OR_TWO_PHASE
+            )!!, 0.0
+        )
+        assertEquals(
+            SectionUsability.OVER_CURRENT,
+            VoltageDropCalculator.sectionUsability(
+                1000.0, 0.0, 2000.0, 220.0, CircuitType.SINGLE_OR_TWO_PHASE
+            )
+        )
     }
 
     @Test
@@ -215,6 +273,28 @@ class ElectricalCalculationsTest {
         val threePhase = PowerCalculator.calculateCurrent(15000.0, 380.0, 0.92, isThreePhase = true)
         assertEquals(24.772, threePhase.calculatedValue, 0.01)
         assertEquals("24,77 A", threePhase.formatted)
+    }
+
+    @Test
+    fun `mesma entrada muda o resultado ao trocar o sistema`() {
+        // Mesmos valores, só troca Monofásico/Bifásico <-> Trifásico:
+        // o resultado TEM que mudar (fator 1 vira √3).
+        val monoI = PowerCalculator.calculateCurrent(5500.0, 220.0, 1.0, isThreePhase = false)
+        val triI = PowerCalculator.calculateCurrent(5500.0, 220.0, 1.0, isThreePhase = true)
+        assertEquals(25.0, monoI.calculatedValue, 0.001)
+        assertEquals(14.434, triI.calculatedValue, 0.001)
+        assertEquals("I = P / (V × FP)", monoI.formulaUsed)
+        assertEquals("I = P / (√3 × V × FP)", triI.formulaUsed)
+
+        val monoP = PowerCalculator.calculatePower(220.0, 16.0, 1.0, isThreePhase = false)
+        val triP = PowerCalculator.calculatePower(220.0, 16.0, 1.0, isThreePhase = true)
+        assertEquals(3520.0, monoP.calculatedValue, 0.001)
+        assertEquals(6096.82, triP.calculatedValue, 0.01)
+
+        val monoV = PowerCalculator.calculateVoltage(4400.0, 20.0, 1.0, isThreePhase = false)
+        val triV = PowerCalculator.calculateVoltage(4400.0, 20.0, 1.0, isThreePhase = true)
+        assertEquals(220.0, monoV.calculatedValue, 0.001)
+        assertEquals(127.02, triV.calculatedValue, 0.01)
     }
 
     @Test
