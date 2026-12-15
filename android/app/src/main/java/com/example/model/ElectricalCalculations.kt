@@ -21,8 +21,7 @@ enum class CircuitType(val label: String, val kFactor: Double) {
 
 enum class VoltageDropStatus(val title: String, val description: String, val isCompliant: Boolean) {
     COMPLIANT("Em Conformidade NBR 5410", "Perda dentro do limite máximo de 4% para circuitos terminais.", true),
-    WARNING("Atenção (Alimentador)", "Perda entre 4% e 7%. Aceitável apenas para alimentadores dedicados.", true),
-    NON_COMPLIANT("Queda Excessiva (Não Conforme)", "Perda acima de 7%. Risco de aquecimento e perda de rendimento. Aumente a bitola.", false)
+    NON_COMPLIANT("Fora do limite (queda acima de 4%)", "Perda acima do limite máximo de 4%. Aumente a bitola.", false)
 }
 
 data class VoltageDropResult(
@@ -48,8 +47,6 @@ object VoltageDropCalculator {
     /** Limite de queda para circuitos terminais (NBR 5410). */
     const val MAX_DROP_PERCENT_TERMINAL = 4.0
 
-    /** Limite absoluto considerado para alimentadores (NBR 5410). */
-    const val MAX_DROP_PERCENT_FEEDER = 7.0
 
     fun calculate(
         distanceMeters: Double,
@@ -83,10 +80,10 @@ object VoltageDropCalculator {
         val deltaVPercent = (deltaV / nominalVoltageVolts) * 100.0
         val finalVoltage = (nominalVoltageVolts - deltaV).coerceAtLeast(0.0)
 
-        val status = when {
-            deltaVPercent <= MAX_DROP_PERCENT_TERMINAL -> VoltageDropStatus.COMPLIANT
-            deltaVPercent <= MAX_DROP_PERCENT_FEEDER -> VoltageDropStatus.WARNING
-            else -> VoltageDropStatus.NON_COMPLIANT
+        val status = if (deltaVPercent <= MAX_DROP_PERCENT_TERMINAL) {
+            VoltageDropStatus.COMPLIANT
+        } else {
+            VoltageDropStatus.NON_COMPLIANT
         }
 
         // Resistência de um condutor: R = ρ · L / S
