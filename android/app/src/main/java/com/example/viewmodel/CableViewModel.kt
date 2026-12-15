@@ -104,38 +104,52 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
     private var lastFetchedPricesWeek: Int? = null
 
     // --- Voltage Drop State ---
-    private val _vdDistance = MutableStateFlow("30") // 30 meters default
+    // Reabre com os últimos valores usados (SharedPreferences); o padrão
+    // (30 m, 16 A, 220 V, 2,5 mm², monofásico) só vale sem nada salvo.
+    private val _vdDistance = MutableStateFlow(preferences.vdDistance ?: "30")
     val vdDistance: StateFlow<String> = _vdDistance.asStateFlow()
 
-    private val _vdSection = MutableStateFlow(2.5) // 2.5 mm² default
+    private val _vdSection = MutableStateFlow(
+        preferences.vdSectionMm2?.takeIf { saved ->
+            StandardCableSections.ALL.any { it.sectionMm2 == saved }
+        } ?: 2.5
+    )
     val vdSection: StateFlow<Double> = _vdSection.asStateFlow()
 
-    private val _vdCurrent = MutableStateFlow("16") // 16 A default
+    private val _vdCurrent = MutableStateFlow(preferences.vdCurrent ?: "16")
     val vdCurrent: StateFlow<String> = _vdCurrent.asStateFlow()
 
-    private val _vdVoltage = MutableStateFlow("220") // 220 V default
+    private val _vdVoltage = MutableStateFlow(preferences.vdVoltage ?: "220")
     val vdVoltage: StateFlow<String> = _vdVoltage.asStateFlow()
 
-    private val _vdCircuitType = MutableStateFlow(CircuitType.SINGLE_OR_TWO_PHASE)
+    private val _vdCircuitType = MutableStateFlow(
+        preferences.vdCircuitTypeName
+            ?.let { name -> CircuitType.entries.firstOrNull { it.name == name } }
+            ?: CircuitType.SINGLE_OR_TWO_PHASE
+    )
     val vdCircuitType: StateFlow<CircuitType> = _vdCircuitType.asStateFlow()
 
-    // --- Power & Ohm's Law State ---
-    private val _powerMode = MutableStateFlow(PowerCalcMode.CALCULATE_CURRENT)
+    // --- Power & Ohm's Law State (Calculadora, mesmos últimos valores) ---
+    private val _powerMode = MutableStateFlow(
+        preferences.powerModeName
+            ?.let { name -> PowerCalcMode.entries.firstOrNull { it.name == name } }
+            ?: PowerCalcMode.CALCULATE_CURRENT
+    )
     val powerMode: StateFlow<PowerCalcMode> = _powerMode.asStateFlow()
 
-    private val _powerWatts = MutableStateFlow("3500") // 3500W default
+    private val _powerWatts = MutableStateFlow(preferences.powerWatts ?: "3500")
     val powerWatts: StateFlow<String> = _powerWatts.asStateFlow()
 
-    private val _powerVolts = MutableStateFlow("220") // 220V default
+    private val _powerVolts = MutableStateFlow(preferences.powerVolts ?: "220")
     val powerVolts: StateFlow<String> = _powerVolts.asStateFlow()
 
-    private val _powerCurrent = MutableStateFlow("16") // 16A default
+    private val _powerCurrent = MutableStateFlow(preferences.powerCurrent ?: "16")
     val powerCurrent: StateFlow<String> = _powerCurrent.asStateFlow()
 
-    private val _powerFactor = MutableStateFlow("1,0") // FP 1,0 (carga resistiva)
+    private val _powerFactor = MutableStateFlow(preferences.powerFactor ?: "1,0")
     val powerFactor: StateFlow<String> = _powerFactor.asStateFlow()
 
-    private val _powerIsThreePhase = MutableStateFlow(false)
+    private val _powerIsThreePhase = MutableStateFlow(preferences.powerIsThreePhase ?: false)
     val powerIsThreePhase: StateFlow<Boolean> = _powerIsThreePhase.asStateFlow()
 
     // --- Cable Pricing State ---
@@ -414,6 +428,19 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
         repository.clearAllLocalDataAndReseed()
         preferences.clearAll(getApplication<Application>())
         _themeMode.value = null
+        // Últimos valores apagados junto: telas voltam ao padrão sem
+        // regravar nada nas preferências (atribuição direta, sem setter).
+        _vdDistance.value = "30"
+        _vdSection.value = 2.5
+        _vdCurrent.value = "16"
+        _vdVoltage.value = "220"
+        _vdCircuitType.value = CircuitType.SINGLE_OR_TWO_PHASE
+        _powerMode.value = PowerCalcMode.CALCULATE_CURRENT
+        _powerWatts.value = "3500"
+        _powerVolts.value = "220"
+        _powerCurrent.value = "16"
+        _powerFactor.value = "1,0"
+        _powerIsThreePhase.value = false
         _budgetItems.value = emptyList()
         _clientName.value = ""
         _projectName.value = ""
@@ -426,24 +453,34 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // --- Voltage Drop Methods ---
+    // Cada mudança também vira o "último valor" guardado para a próxima
+    // abertura do app.
     fun setVdDistance(distance: String) {
-        _vdDistance.value = PtBrNumbers.sanitize(distance)
+        val value = PtBrNumbers.sanitize(distance)
+        _vdDistance.value = value
+        preferences.vdDistance = value
     }
 
     fun setVdSection(section: Double) {
         _vdSection.value = section
+        preferences.vdSectionMm2 = section
     }
 
     fun setVdCurrent(current: String) {
-        _vdCurrent.value = PtBrNumbers.sanitize(current)
+        val value = PtBrNumbers.sanitize(current)
+        _vdCurrent.value = value
+        preferences.vdCurrent = value
     }
 
     fun setVdVoltage(voltage: String) {
-        _vdVoltage.value = PtBrNumbers.sanitize(voltage)
+        val value = PtBrNumbers.sanitize(voltage)
+        _vdVoltage.value = value
+        preferences.vdVoltage = value
     }
 
     fun setVdCircuitType(type: CircuitType) {
         _vdCircuitType.value = type
+        preferences.vdCircuitTypeName = type.name
     }
 
     fun getVoltageDropResult(): VoltageDropResult {
@@ -465,28 +502,39 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // --- Power / Ohm's Law Methods ---
+    // Como na Queda de Tensão, cada mudança vira o último valor guardado.
     fun setPowerMode(mode: PowerCalcMode) {
         _powerMode.value = mode
+        preferences.powerModeName = mode.name
     }
 
     fun setPowerWatts(watts: String) {
-        _powerWatts.value = PtBrNumbers.sanitize(watts)
+        val value = PtBrNumbers.sanitize(watts)
+        _powerWatts.value = value
+        preferences.powerWatts = value
     }
 
     fun setPowerVolts(volts: String) {
-        _powerVolts.value = PtBrNumbers.sanitize(volts)
+        val value = PtBrNumbers.sanitize(volts)
+        _powerVolts.value = value
+        preferences.powerVolts = value
     }
 
     fun setPowerCurrent(current: String) {
-        _powerCurrent.value = PtBrNumbers.sanitize(current)
+        val value = PtBrNumbers.sanitize(current)
+        _powerCurrent.value = value
+        preferences.powerCurrent = value
     }
 
     fun setPowerFactor(pf: String) {
-        _powerFactor.value = PtBrNumbers.sanitize(pf)
+        val value = PtBrNumbers.sanitize(pf)
+        _powerFactor.value = value
+        preferences.powerFactor = value
     }
 
     fun setPowerIsThreePhase(threePhase: Boolean) {
         _powerIsThreePhase.value = threePhase
+        preferences.powerIsThreePhase = threePhase
     }
 
     fun getPowerCalcResult(): PowerCalcResult {

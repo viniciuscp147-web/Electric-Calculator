@@ -24,6 +24,19 @@ enum class VoltageDropStatus(val title: String, val description: String, val isC
     NON_COMPLIANT("Fora do limite (queda acima de 4%)", "Perda acima do limite máximo de 4%. Aumente a bitola.", false)
 }
 
+/**
+ * Se uma seção pode ser usada nas condições atuais do circuito.
+ * Só corrente acima da ampacidade = OVER_CURRENT (vermelho); só queda
+ * acima de 4% = DROP_OVER_LIMIT (laranja); os dois problemas juntos =
+ * OVER_CURRENT_AND_DROP (roxo).
+ */
+enum class SectionUsability {
+    OK,
+    DROP_OVER_LIMIT,
+    OVER_CURRENT,
+    OVER_CURRENT_AND_DROP
+}
+
 data class VoltageDropResult(
     val voltageDropVolts: Double,
     val voltageDropPercent: Double,
@@ -34,7 +47,11 @@ data class VoltageDropResult(
     /** `false` quando alguma entrada era inválida (zero/negativa): os valores acima não devem ser exibidos como resultado. */
     val isValid: Boolean = true,
     /** `false` quando nem a maior bitola padrão (120 mm²) mantém a queda em até 4%. */
-    val suggestedSectionMeetsLimit: Boolean = true
+    val suggestedSectionMeetsLimit: Boolean = true,
+    /** Capacidade de corrente (ampacidade B1) da seção escolhida. */
+    val sectionAmpacityA: Double = 0.0,
+    /** `true` quando a corrente da carga passa da ampacidade da seção. */
+    val overCurrent: Boolean = false
 )
 
 object VoltageDropCalculator {
@@ -94,11 +111,14 @@ object VoltageDropCalculator {
             CircuitType.THREE_PHASE -> 3.0 * resistancePerWire * currentAmperes * currentAmperes
         }
 
-        // Menor seção padrão que mantém a queda em até 4%:
+        // Menor seção padrão que aguenta a corrente E mantém a queda em até 4%:
         // S_mín = (k · ρ · L · I) / (0,04 · V_nom)
         val minSectionNeeded = (k * rho * distanceMeters * currentAmperes) /
             ((MAX_DROP_PERCENT_TERMINAL / 100.0) * nominalVoltageVolts)
-        val suggested = StandardCableSections.ALL.firstOrNull { it.sectionMm2 >= minSectionNeeded }
+        val suggested = StandardCableSections.ALL.firstOrNull {
+            it.sectionMm2 >= minSectionNeeded && it.nominalCurrentA >= currentAmperes
+        }
+        val ampacity = StandardCableSections.getBySection(sectionMm2).nominalCurrentA
 
         return VoltageDropResult(
             voltageDropVolts = deltaV,
@@ -108,8 +128,41 @@ object VoltageDropCalculator {
             suggestedSectionMm2 = suggested?.sectionMm2 ?: StandardCableSections.ALL.last().sectionMm2,
             totalPowerLossWatts = powerLoss,
             isValid = true,
-            suggestedSectionMeetsLimit = suggested != null
+            suggestedSectionMeetsLimit = suggested != null,
+            sectionAmpacityA = ampacity,
+            overCurrent = ampacity > 0 && currentAmperes > ampacity
         )
+    }
+
+    /**
+     * Cor do quadradinho de uma seção nas condições atuais: vermelho se só
+     * não aguenta a corrente, laranja se só a queda passa de 4%, roxo se
+     * os dois problemas acontecem juntos, normal se pode ser usada.
+     * Entradas inválidas = normal (sem pintar de problema o que ainda não
+     * dá para calcular).
+     */
+    fun sectionUsability(
+        sectionMm2: Double,
+        distanceMeters: Double,
+        currentAmperes: Double,
+        nominalVoltageVolts: Double,
+        circuitType: CircuitType
+    ): SectionUsability {
+        if (distanceMeters <= 0 || currentAmperes <= 0 || nominalVoltageVolts <= 0 ||
+            !distanceMeters.isFinite() || !currentAmperes.isFinite() || !nominalVoltageVolts.isFinite()
+        ) {
+            return SectionUsability.OK
+        }
+        val ampacity = StandardCableSections.getBySection(sectionMm2).nominalCurrentA
+        val overCurrent = ampacity > 0 && currentAmperes > ampacity
+        val result = calculate(distanceMeters, sectionMm2, currentAmperes, nominalVoltageVolts, circuitType)
+        val dropOverLimit = result.voltageDropPercent > MAX_DROP_PERCENT_TERMINAL
+        return when {
+            overCurrent && dropOverLimit -> SectionUsability.OVER_CURRENT_AND_DROP
+            overCurrent -> SectionUsability.OVER_CURRENT
+            dropOverLimit -> SectionUsability.DROP_OVER_LIMIT
+            else -> SectionUsability.OK
+        }
     }
 }
 

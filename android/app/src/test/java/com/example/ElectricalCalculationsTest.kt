@@ -2,6 +2,7 @@ package com.example
 
 import com.example.model.CircuitType
 import com.example.model.PowerCalculator
+import com.example.model.SectionUsability
 import com.example.model.VoltageDropCalculator
 import com.example.model.VoltageDropStatus
 import org.junit.Assert.assertEquals
@@ -46,6 +47,45 @@ class ElectricalCalculationsTest {
         assertEquals(5.04, quatro.voltageDropVolts, 0.001)
         assertTrue(um.voltageDropPercent > doisEMeio.voltageDropPercent)
         assertTrue(doisEMeio.voltageDropPercent > quatro.voltageDropPercent)
+    }
+
+    @Test
+    fun `cor da secao 30m 16A 220V monofasico`() {
+        // Ampacidade B1: 0,5=9A, 0,75=12A, 1,0=14,5A (não aguentam 16A) e a
+        // queda também passa de 4% (1,0 mm²: 20,16V = 9,16%): roxo, os dois
+        // problemas juntos. 1,5=17,5A aguenta, mas queda = 13,44V (6,11%)
+        // > 4%: laranja. 2,5=24A e queda 3,67%: normal; 10 normal.
+        val mono = CircuitType.SINGLE_OR_TWO_PHASE
+        fun cor(sec: Double) = VoltageDropCalculator.sectionUsability(sec, 30.0, 16.0, 220.0, mono)
+        assertEquals(SectionUsability.OVER_CURRENT_AND_DROP, cor(0.5))
+        assertEquals(SectionUsability.OVER_CURRENT_AND_DROP, cor(0.75))
+        assertEquals(SectionUsability.OVER_CURRENT_AND_DROP, cor(1.0))
+        assertEquals(SectionUsability.DROP_OVER_LIMIT, cor(1.5))
+        assertEquals(SectionUsability.OK, cor(2.5))
+        assertEquals(SectionUsability.OK, cor(10.0))
+        // Resultado da seção selecionada acompanha a cor: roxo = sobrecorrente
+        // E queda fora do limite (os dois avisos); laranja = só a queda.
+        val roxo = VoltageDropCalculator.calculate(30.0, 1.0, 16.0, 220.0, mono)
+        assertTrue(roxo.overCurrent)
+        assertEquals(VoltageDropStatus.NON_COMPLIANT, roxo.status)
+        val laranja = VoltageDropCalculator.calculate(30.0, 1.5, 16.0, 220.0, mono)
+        assertFalse(laranja.overCurrent)
+        assertEquals(VoltageDropStatus.NON_COMPLIANT, laranja.status)
+    }
+
+    @Test
+    fun `so nao aguenta a corrente e vermelho, sem roxo`() {
+        // 5 m, 16 A, 220 V, 1,0 mm² (ampacidade 14,5 A): não aguenta a
+        // corrente, mas a queda é pequena: ΔV = 2 × 0,0210 × 5 × 16 / 1,0
+        // = 3,36 V (1,53%) ≤ 4%. Só vermelho.
+        val mono = CircuitType.SINGLE_OR_TWO_PHASE
+        assertEquals(
+            SectionUsability.OVER_CURRENT,
+            VoltageDropCalculator.sectionUsability(1.0, 5.0, 16.0, 220.0, mono)
+        )
+        val vermelho = VoltageDropCalculator.calculate(5.0, 1.0, 16.0, 220.0, mono)
+        assertTrue(vermelho.overCurrent)
+        assertEquals(VoltageDropStatus.COMPLIANT, vermelho.status)
     }
 
     @Test

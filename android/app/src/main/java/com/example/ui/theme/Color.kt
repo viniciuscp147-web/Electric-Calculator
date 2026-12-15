@@ -68,6 +68,15 @@ val StatusCompliant = Color(0xFF16A34A)
 val StatusWarning = Color(0xFFD97706)
 val StatusNonCompliant = Color(0xFFDC2626)
 
+// Roxo = os dois problemas juntos (não aguenta a corrente E queda > 4%)
+val StatusBothProblems = Color(0xFF7C3AED)
+val StatusBothProblemsOn = Color(0xFFFFFFFF)
+val StatusBothProblemsContainerLight = Color(0xFFEDE9FE)
+val StatusBothProblemsOnContainerLight = Color(0xFF4C1D95)
+val StatusBothProblemsContainerDark = Color(0xFF4C1D95)
+val StatusBothProblemsOnContainerDark = Color(0xFFEDE9FE)
+val StatusBothProblemsBorderDark = Color(0xFFA78BFA)
+
 // Cores funcionais dos condutores (NBR 5410)
 val CableBlue = Color(0xFF2563EB)     // Neutro
 val CableBlack = Color(0xFF1E293B)    // Fase

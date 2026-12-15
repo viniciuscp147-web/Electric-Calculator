@@ -17,7 +17,7 @@ escuro para escolher dentro do aplicativo (a escolha fica lembrada).
 | **Linux** | [Baixe para Linux](https://github.com/viniciuscp147-web/Electric-Calculator/releases/latest/download/Electric-Calculator-Linux.AppImage) | Clique no link, o arquivo baixa no seu computador, e dê dois cliques nele para abrir. Se não abrir, clique com o botão direito, Propriedades, e marque "Permitir executar como programa". |
 | **Mac** | [Baixe para Mac](https://github.com/viniciuscp147-web/Electric-Calculator/releases/latest/download/Electric-Calculator-Mac.zip) | Clique no link, o arquivo baixa no seu computador, descompacte e dê dois cliques no aplicativo para abrir. Na primeira vez, clique com o botão direito e escolha "Abrir". |
 | **iPhone e iPad** | [Baixe para iPhone/iPad](https://viniciuscp147-web.github.io/Electric-Calculator/) | Clique no link, ele abre no Safari. Toque em Compartilhar e depois em "Adicionar à Tela de Início". Fica igual a um aplicativo, com ícone na tela. |
-| **Web** | [Baixe para Web](https://github.com/viniciuscp147-web/Electric-Calculator/releases/latest/download/Electric-Calculator.html) | Para quem não quer baixar nem instalar nada no computador e prefere usar pelo navegador: clique no link para baixar só o arquivo HTML e abra ele no navegador. |
+| **Web** | [Baixe para Web](https://raw.githubusercontent.com/viniciuscp147-web/Electric-Calculator/main/index.html) | Para quem não quer baixar nem instalar nada no computador e prefere usar pelo navegador: clique no link para baixar só o arquivo HTML e abra ele no navegador. |
 | **Googlebook e Chromebook** | [Baixe para Googlebook/Chromebook](https://viniciuscp147-web.github.io/Electric-Calculator/) | Clique no link, ele abre no Chrome. Clique no ícone de instalar, na barra de endereço. Fica igual a um aplicativo, com ícone na tela. |
 
 ## O que o app faz
@@ -27,12 +27,18 @@ escuro para escolher dentro do aplicativo (a escolha fica lembrada).
   NBR 5410 (até 4% conforme; acima de 4%, fora do limite),
   indicação da menor bitola que mantém a queda dentro do limite e aviso quando
   o cabo não aguenta a corrente ou quando nem a maior bitola resolve
-  (condutores em paralelo ou barramento).
+  (condutores em paralelo ou barramento). Os botões de seção mostram pela cor
+  se o cabo pode ser usado: vermelho quando só não suporta a corrente da
+  carga, laranja quando só a queda passa de 4% e roxo quando os dois
+  problemas acontecem juntos (aí aparecem os dois avisos, cada um na sua
+  cor). A tela lembra os últimos valores usados (distância, corrente, tensão,
+  sistema e seção) neste aparelho e volta com eles ao reabrir.
 - **Calculadora** — potência e Lei de Ohm: — corrente, potência ou tensão a partir dos outros
   valores (P = V·I·FP, ×√3 no trifásico), com fator de potência validado,
   sugestão de bitola e disjuntor (Curva C) pelo Método B1 da NBR 5410,
   atalhos rápidos de disjuntores comuns e botão para levar a corrente direto
-  ao cálculo de queda de tensão.
+  ao cálculo de queda de tensão. Também lembra os últimos valores usados
+  neste aparelho e volta com eles ao reabrir.
 - **Preços de cabos** — por bitola (0,5–120 mm²) e metragem, com desconto em
   rolos fechados de 100 m e peso estimado de cobre. No Android, também dá
   para escolher a cor da isolação.

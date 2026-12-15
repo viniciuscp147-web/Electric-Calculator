@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,17 +40,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.CircuitType
+import com.example.model.SectionUsability
 import com.example.model.InputValidation
 import com.example.model.PtBrNumbers
 import com.example.ui.components.InvalidInputsCard
 import com.example.ui.components.NumberField
+import com.example.ui.theme.StatusBothProblems
+import com.example.ui.theme.StatusBothProblemsBorderDark
+import com.example.ui.theme.StatusBothProblemsContainerDark
+import com.example.ui.theme.StatusBothProblemsContainerLight
+import com.example.ui.theme.StatusBothProblemsOn
+import com.example.ui.theme.StatusBothProblemsOnContainerDark
+import com.example.ui.theme.StatusBothProblemsOnContainerLight
 import com.example.ui.theme.StatusCompliant
 import com.example.ui.theme.StatusNonCompliant
+import com.example.ui.theme.StatusWarning
 import com.example.model.StandardCableSections
 import com.example.model.VoltageDropCalculator
 import com.example.model.VoltageDropResult
@@ -139,7 +153,12 @@ fun VoltageDropScreen(
 
                     SectionSelector(
                         selectedSection = section,
-                        onSectionSelect = { viewModel.setVdSection(it) }
+                        onSectionSelect = { viewModel.setVdSection(it) },
+                        distanceMeters = PtBrNumbers.parse(distance) ?: 0.0,
+                        currentAmperes = PtBrNumbers.parse(current) ?: 0.0,
+                        nominalVoltageVolts = PtBrNumbers.parse(voltage) ?: 0.0,
+                        circuitType = circuitType,
+                        inputsValid = inputsValid
                     )
                 }
 
@@ -219,7 +238,12 @@ fun VoltageDropScreen(
 
                 SectionSelector(
                     selectedSection = section,
-                    onSectionSelect = { viewModel.setVdSection(it) }
+                    onSectionSelect = { viewModel.setVdSection(it) },
+                    distanceMeters = PtBrNumbers.parse(distance) ?: 0.0,
+                    currentAmperes = PtBrNumbers.parse(current) ?: 0.0,
+                    nominalVoltageVolts = PtBrNumbers.parse(voltage) ?: 0.0,
+                    circuitType = circuitType,
+                    inputsValid = inputsValid
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -394,7 +418,12 @@ private fun VoltageInput(
 @Composable
 private fun SectionSelector(
     selectedSection: Double,
-    onSectionSelect: (Double) -> Unit
+    onSectionSelect: (Double) -> Unit,
+    distanceMeters: Double,
+    currentAmperes: Double,
+    nominalVoltageVolts: Double,
+    circuitType: CircuitType,
+    inputsValid: Boolean
 ) {
     Column {
         Row(
@@ -417,6 +446,9 @@ private fun SectionSelector(
 
         Spacer(modifier = Modifier.height(6.dp))
 
+        // Cor de cada quadradinho nas condições atuais: vermelho = só não
+        // aguenta a corrente; laranja = só a queda passa de 4%; roxo = os
+        // dois problemas juntos. Só pinta, nunca troca a seção escolhida.
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             contentPadding = PaddingValues(vertical = 4.dp),
@@ -424,19 +456,79 @@ private fun SectionSelector(
         ) {
             items(StandardCableSections.ALL) { sec ->
                 val isSelected = sec.sectionMm2 == selectedSection
+                val usability = if (inputsValid) {
+                    VoltageDropCalculator.sectionUsability(
+                        sec.sectionMm2, distanceMeters, currentAmperes,
+                        nominalVoltageVolts, circuitType
+                    )
+                } else {
+                    SectionUsability.OK
+                }
+                val scheme = MaterialTheme.colorScheme
+                // Tema escuro detectado pelo fundo (vale também no tema manual).
+                val darkTheme = scheme.background.luminance() < 0.5f
+                val (container, content, borderColor) = when (usability) {
+                    SectionUsability.OVER_CURRENT_AND_DROP -> Triple(
+                        if (isSelected) StatusBothProblems
+                        else if (darkTheme) StatusBothProblemsContainerDark
+                        else StatusBothProblemsContainerLight,
+                        if (isSelected) StatusBothProblemsOn
+                        else if (darkTheme) StatusBothProblemsOnContainerDark
+                        else StatusBothProblemsOnContainerLight,
+                        if (darkTheme) StatusBothProblemsBorderDark else StatusBothProblems
+                    )
+                    SectionUsability.OVER_CURRENT -> Triple(
+                        if (isSelected) scheme.error else scheme.errorContainer,
+                        if (isSelected) scheme.onError else scheme.onErrorContainer,
+                        StatusNonCompliant
+                    )
+                    SectionUsability.DROP_OVER_LIMIT -> Triple(
+                        if (isSelected) scheme.tertiary else scheme.primaryContainer,
+                        if (isSelected) scheme.onTertiary else scheme.onPrimaryContainer,
+                        StatusWarning
+                    )
+                    SectionUsability.OK -> Triple(
+                        if (isSelected) scheme.primary else scheme.surfaceVariant,
+                        if (isSelected) scheme.onPrimary else scheme.onSurfaceVariant,
+                        scheme.primary
+                    )
+                }
+                val description = when (usability) {
+                    SectionUsability.OVER_CURRENT_AND_DROP ->
+                        "${sec.displayLabel}, não aguenta esta corrente e a queda passa de 4%"
+                    SectionUsability.OVER_CURRENT -> "${sec.displayLabel}, não aguenta esta corrente"
+                    SectionUsability.DROP_OVER_LIMIT ->
+                        "${sec.displayLabel}, aguenta a corrente, mas a queda passa de 4%"
+                    SectionUsability.OK -> sec.displayLabel
+                }
                 Surface(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
                         .clickable { onSectionSelect(sec.sectionMm2) }
+                        .semantics { contentDescription = description }
                         .testTag("vd_section_${sec.sectionMm2}"),
-                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                    color = container,
+                    contentColor = content,
+                    // Selecionado ganha borda grossa na cor do texto da tela,
+                    // para continuar óbvio mesmo pintado de vermelho/laranja/roxo.
+                    border = when {
+                        isSelected -> BorderStroke(2.dp, scheme.onSurface)
+                        usability != SectionUsability.OK -> BorderStroke(1.5.dp, borderColor)
+                        else -> null
+                    },
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text(
-                        text = sec.displayLabel,
+                        text = if (usability == SectionUsability.OVER_CURRENT ||
+                            usability == SectionUsability.OVER_CURRENT_AND_DROP
+                        ) {
+                            "${sec.displayLabel} (!)"
+                        } else {
+                            sec.displayLabel
+                        },
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = content
                         ),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                     )
@@ -448,9 +540,15 @@ private fun SectionSelector(
 
 @Composable
 fun VoltageDropResultCard(result: VoltageDropResult) {
-    val statusColor = when (result.status) {
-        VoltageDropStatus.COMPLIANT -> StatusCompliant
-        VoltageDropStatus.NON_COMPLIANT -> StatusNonCompliant
+    // Vermelho = só não aguenta a corrente; laranja = só a queda passa de
+    // 4%; roxo = os dois problemas juntos na seção selecionada.
+    val dropOverLimit = result.status != VoltageDropStatus.COMPLIANT
+    val bothProblems = result.overCurrent && dropOverLimit
+    val statusColor = when {
+        bothProblems -> StatusBothProblems
+        result.overCurrent -> StatusNonCompliant
+        dropOverLimit -> StatusWarning
+        else -> StatusCompliant
     }
 
     ElevatedCard(
@@ -483,7 +581,11 @@ fun VoltageDropResultCard(result: VoltageDropResult) {
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = result.status.title,
+                            text = when {
+                                bothProblems -> "Não aguenta a corrente e queda acima de 4%"
+                                result.overCurrent -> "Cabo não aguenta a corrente"
+                                else -> result.status.title
+                            },
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
                             color = statusColor
@@ -501,7 +603,12 @@ fun VoltageDropResultCard(result: VoltageDropResult) {
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = result.status.description,
+                text = if (result.overCurrent) {
+                    "Este cabo não suporta a corrente da carga. " +
+                        "Ele suporta no máximo ${PtBrNumbers.formatTrimmed(result.sectionAmpacityA)} A."
+                } else {
+                    result.status.description
+                },
                 style = MaterialTheme.typography.bodySmall.copy(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -584,39 +691,74 @@ fun VoltageDropResultCard(result: VoltageDropResult) {
                 )
             }
 
-            if (result.status != VoltageDropStatus.COMPLIANT) {
+            // Avisos acompanham a seção selecionada: roxo (os dois
+            // problemas) mostra os dois avisos, cada um na sua cor.
+            if (result.overCurrent) {
                 Spacer(modifier = Modifier.height(10.dp))
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Default.Info,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (result.suggestedSectionMeetsLimit) {
-                                "Recomendação NBR: use no mínimo ${PtBrNumbers.formatSection(result.suggestedSectionMm2)} para manter a queda em até 4%."
-                            } else {
-                                "Nem a maior bitola padrão (120 mm²) mantém a queda em até 4% neste circuito. " +
-                                    "Divida a carga, aproxime o quadro ou use um alimentador dedicado."
-                            },
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        )
-                    }
-                }
+                VoltageDropWarningBanner(
+                    text = if (result.suggestedSectionMeetsLimit) {
+                        "Este cabo não suporta a corrente da carga. " +
+                            "Escolha uma seção maior: no mínimo ${PtBrNumbers.formatSection(result.suggestedSectionMm2)}."
+                    } else {
+                        "Este cabo não suporta a corrente da carga. " +
+                            "Nem a maior bitola padrão (120 mm²) resolve neste circuito. " +
+                            "Divida a carga, aproxime o quadro ou use um alimentador dedicado."
+                    },
+                    containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    iconTint = MaterialTheme.colorScheme.error
+                )
             }
+            if (dropOverLimit) {
+                Spacer(modifier = Modifier.height(10.dp))
+                VoltageDropWarningBanner(
+                    text = if (result.suggestedSectionMeetsLimit) {
+                        "A queda de tensão passa do limite de 4%. " +
+                            "Escolha uma seção maior: no mínimo ${PtBrNumbers.formatSection(result.suggestedSectionMm2)}."
+                    } else {
+                        "A queda de tensão passa do limite de 4%. " +
+                            "Nem a maior bitola padrão (120 mm²) mantém a queda em até 4% neste circuito. " +
+                            "Divida a carga, aproxime o quadro ou use um alimentador dedicado."
+                    },
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    iconTint = StatusWarning
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoltageDropWarningBanner(
+    text: String,
+    containerColor: Color,
+    contentColor: Color,
+    iconTint: Color
+) {
+    Surface(
+        color = containerColor,
+        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Default.Info,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    color = contentColor
+                )
+            )
         }
     }
 }
