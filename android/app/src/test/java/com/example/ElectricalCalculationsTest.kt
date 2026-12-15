@@ -44,13 +44,14 @@ class ElectricalCalculationsTest {
     }
 
     @Test
-    fun `fronteiras de status 4 e 7 por cento`() {
-        // 30 m, 2,5 mm², 220 V: 4% ≈ 17,46 A e 7% ≈ 30,56 A
+    fun `fronteira de status 4 por cento`() {
+        // 30 m, 2,5 mm², 220 V: 4% ≈ 17,46 A; acima disso já está fora do limite
         val atLimit = VoltageDropCalculator.calculate(30.0, 2.5, 17.46, 220.0, CircuitType.SINGLE_OR_TWO_PHASE)
         assertEquals(VoltageDropStatus.COMPLIANT, atLimit.status)
 
-        val warning = VoltageDropCalculator.calculate(30.0, 2.5, 25.0, 220.0, CircuitType.SINGLE_OR_TWO_PHASE)
-        assertEquals(VoltageDropStatus.WARNING, warning.status)
+        val aboveLimit = VoltageDropCalculator.calculate(30.0, 2.5, 25.0, 220.0, CircuitType.SINGLE_OR_TWO_PHASE)
+        assertEquals(VoltageDropStatus.NON_COMPLIANT, aboveLimit.status)
+        assertFalse(aboveLimit.status.isCompliant)
 
         val excessive = VoltageDropCalculator.calculate(30.0, 2.5, 40.0, 220.0, CircuitType.SINGLE_OR_TWO_PHASE)
         assertEquals(VoltageDropStatus.NON_COMPLIANT, excessive.status)
