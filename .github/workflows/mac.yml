@@ -1,0 +1,40 @@
+name: Gerar Mac (Release)
+
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: Versão da release (ex.: v1.0)
+        required: true
+        default: v1.0
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    name: Mac
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Preparar app
+        run: |
+          cp index.html desktop/index.html
+          cp icon-512.png desktop/icon.png
+      - name: Instalar dependências
+        working-directory: desktop
+        run: npm install
+      - name: Gerar instalador Mac
+        working-directory: desktop
+        run: npm run dist:mac -- --publish never
+      - name: Publicar na Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ inputs.versao }}" desktop/dist/Electric-Calculator-Mac.zip --clobber
+          for arquivo in $(gh release view "${{ inputs.versao }}" --json assets --jq '.assets[].name' | grep '\.blockmap$' || true); do
+            gh release delete-asset "${{ inputs.versao }}" "$arquivo" --yes
+          done
