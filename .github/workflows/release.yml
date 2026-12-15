@@ -99,6 +99,7 @@ jobs:
         run: |
           ls -la arquivos
           rm -f arquivos/*.blockmap
+          curl -L -o arquivos/Electric-Calculator.html https://raw.githubusercontent.com/viniciuscp147-web/Electric-Calculator/main/index.html
           cat > notas.md <<'EOF'
           Baixe a versão para o seu aparelho:
 
