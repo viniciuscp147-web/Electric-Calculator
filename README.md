@@ -2,39 +2,48 @@
 
 Calculadora elétrica profissional para instalações de baixa tensão, seguindo a
 **NBR 5410** e a **NBR NM 247-3**: queda de tensão, potência e corrente (Lei
-de Ohm), preço de cabos flexíveis por bitola/cor/metragem, tabelas semanais de
+de Ohm), preço de cabos flexíveis por bitola e metragem, tabelas semanais de
 fornecedores e orçamento da obra compartilhável.
 
-Identidade visual laranja (`#C2410C`) sobre slate, com tema claro e escuro.
+Identidade visual laranja (`#C2410C`) sobre slate, com tema claro e escuro
+automático, seguindo o aparelho.
 
 ## Versões
 
-| Versão | Onde está | Como usar |
+| Versão | Baixar | Como usar |
 | --- | --- | --- |
-| **Web (PWA)** | `index.html` | Abra no navegador do computador ou do celular. Não precisa instalar nada. Tem login com Google ou e-mail e senha. |
-| **Android** | pasta `android/` | Código-fonte completo (Kotlin + Jetpack Compose). Abra no Android Studio para rodar ou gerar o APK. |
-| **APK (Android)** | em breve | Download direto para instalar no celular. |
-| **EXE (Windows)** | em breve | Download direto para usar no computador. |
+| **Android (APK)** | em breve | Clique no link e o APK baixa. Se baixou no computador, passe o arquivo para o celular. No celular, toque no arquivo baixado para instalar. O Android pode bloquear a instalação por segurança, porque o APK veio de fora da Play Store: se aparecer o aviso, permita instalar mesmo assim. |
+| **Windows (EXE)** | em breve | Clique no link, o arquivo baixa no seu computador, e dê dois cliques nele para abrir. Não precisa instalar. Se aparecer a tela azul do SmartScreen, clique em "Mais informações" e depois em "Executar assim mesmo". |
+| **Linux** | em breve | Clique no link, o arquivo baixa no seu computador, e dê dois cliques nele para abrir. Se não abrir, clique com o botão direito, Propriedades, e marque "Permitir executar como programa". |
+| **Mac** | em breve | Clique no link, o arquivo baixa no seu computador, descompacte e dê dois cliques no aplicativo para abrir. Na primeira vez, clique com o botão direito e escolha "Abrir". |
+| **iPhone e iPad** | [Baixe o PWA](https://viniciuscp147-web.github.io/Electric-Calculator/) | Clique no link, ele abre no Safari. Toque em Compartilhar e depois em "Adicionar à Tela de Início". Fica igual a um aplicativo, com ícone na tela. |
+| **Chromebook e Google Book** | [Baixe o PWA](https://viniciuscp147-web.github.io/Electric-Calculator/) | Clique no link, ele abre no Chrome. Clique no ícone de instalar, na barra de endereço. Fica igual a um aplicativo, com ícone na tela. |
 
 ## O que o app faz
 
 - **Queda de tensão** — ΔV = k·ρ·L·I/S (ρ do cobre a 70 °C = 0,0210 Ω·mm²/m;
   k = 2 monofásico/bifásico, k = √3 trifásico), com status de conformidade da
-  NBR 5410 (até 4% conforme, 4–7% atenção, acima de 7% não conforme) e
-  indicação da menor bitola que mantém a queda dentro do limite.
+  NBR 5410 (até 4% conforme, 4–7% atenção, acima de 7% não conforme),
+  indicação da menor bitola que mantém a queda dentro do limite e aviso quando
+  o cabo não aguenta a corrente ou quando nem a maior bitola resolve
+  (condutores em paralelo ou barramento).
 - **Potência e Lei de Ohm** — corrente, potência ou tensão a partir dos outros
-  valores (P = V·I·FP, ×√3 no trifásico), com fator de potência validado e
-  sugestão de bitola e disjuntor (Curva C) pelo Método B1 da NBR 5410.
-- **Preços de cabos** — por bitola (0,5–120 mm²), cor da isolação (código de
-  cores NBR 5410) e metragem, com desconto em rolos fechados de 100 m e peso
-  estimado de cobre.
+  valores (P = V·I·FP, ×√3 no trifásico), com fator de potência validado,
+  sugestão de bitola e disjuntor (Curva C) pelo Método B1 da NBR 5410,
+  atalhos rápidos de disjuntores comuns e botão para levar a corrente direto
+  ao cálculo de queda de tensão.
+- **Preços de cabos** — por bitola (0,5–120 mm²) e metragem, com desconto em
+  rolos fechados de 100 m e peso estimado de cobre. No Android, também dá
+  para escolher a cor da isolação.
 - **Tabelas de fornecedores** — tabelas semanais editáveis (Sil, Cobrecom e
   Prysmian já vêm cadastradas), reajuste percentual pela cotação do cobre,
-  nova semana mantendo o histórico e atualização automática de semana.
+  nova semana mantendo o histórico e virada automática de semana.
 - **Orçamento** — itens com margem e desconto comerciais, histórico salvo e
   compartilhamento do texto formatado (WhatsApp etc.) ou cópia.
-- **Guia NBR** — resumo das normas, código de cores e dimensionamento rápido
-  por bitola.
+- **Guia NBR** (no aplicativo Android) — resumo das normas, código de cores e
+  dimensionamento rápido por bitola.
+- **Login e perfil** — entrar com Google ou e-mail e senha, criar conta e
+  recuperar senha, com os dados de cada pessoa separados.
 
 Todos os campos numéricos aceitam vírgula decimal (padrão brasileiro), mostram
 a unidade e exibem erro em português quando o valor é inválido — nenhum valor
@@ -45,27 +54,24 @@ a unidade e exibem erro em português quando o valor é inválido — nenhum val
 
 ```
 Electric-Calculator/
-├── index.html   # versão web completa em um único arquivo (PWA, login Firebase)
-├── android/     # código-fonte do app Android (Kotlin + Jetpack Compose)
-└── README.md    # este arquivo
+├── index.html            # aplicativo web completo em um único arquivo (login Firebase)
+├── manifest.webmanifest  # instalação como aplicativo (PWA)
+├── sw.js                 # service worker do PWA
+├── icon-192.png          # ícone do aplicativo
+├── icon-512.png          # ícone do aplicativo
+├── android/              # código-fonte do APK (Kotlin + Jetpack Compose)
+├── LICENSE               # todos os direitos reservados
+└── README.md             # este arquivo
 ```
-
-## Como rodar o Android
-
-1. Instale o [Android Studio](https://developer.android.com/studio)
-   (o instalador já traz JDK, Android SDK e emulador).
-2. Abra o Android Studio → **Open** → selecione a pasta `android/`
-   (a que contém `settings.gradle.kts`).
-3. Aguarde a sincronização do Gradle baixar as dependências de
-   `gradle/libs.versions.toml`.
-4. Escolha um emulador ou celular com depuração USB e clique em **Run**.
-
-Detalhes, testes e limitações conhecidas estão no `android/README.md`.
 
 ## Tecnologias
 
 - **Web:** HTML/CSS/JavaScript em um único arquivo, sem build; login e banco
-  de dados com Firebase (Google e e-mail/senha), PWA para instalar no celular.
+  de dados com Firebase (Google e e-mail/senha). Como PWA, instala como
+  aplicativo no iPhone, no iPad, no Chromebook e no Google Book.
 - **Android:** Kotlin + Jetpack Compose (Material 3), Room (SQLite) para
   tabelas e orçamentos, MVVM com `StateFlow`. Min SDK 24 (Android 7.0) ·
   Target/Compile SDK 36 (Android 16), Gradle com Kotlin DSL e Version Catalog.
+  Distribuído como APK pronto para instalar.
+- **Computador:** Electron, empacotando a versão web como aplicativo de janela
+  própria para Windows (EXE portátil), Linux (AppImage) e Mac.
