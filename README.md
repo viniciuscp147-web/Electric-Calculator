@@ -5,8 +5,8 @@ Calculadora elétrica profissional para instalações de baixa tensão, seguindo
 de Ohm), preço de cabos flexíveis por bitola e metragem, tabelas semanais de
 fornecedores e orçamento da obra compartilhável.
 
-Identidade visual laranja (`#C2410C`) sobre slate, com tema claro e escuro
-automático, seguindo o aparelho.
+Identidade visual laranja (`#C2410C`) sobre slate, com modo claro e modo
+escuro para escolher dentro do aplicativo (a escolha fica lembrada).
 
 ## Versões
 
@@ -35,15 +35,19 @@ automático, seguindo o aparelho.
 - **Preços de cabos** — por bitola (0,5–120 mm²) e metragem, com desconto em
   rolos fechados de 100 m e peso estimado de cobre. No Android, também dá
   para escolher a cor da isolação.
-- **Tabelas de fornecedores** — tabelas semanais editáveis (Sil, Cobrecom e
-  Prysmian já vêm cadastradas), reajuste percentual pela cotação do cobre,
-  nova semana mantendo o histórico e virada automática de semana.
+- **Tabelas de fornecedores** — Sil, Cobrecom e Prysmian, atualizadas
+  sozinhas toda semana: um robô pesquisa os preços atuais toda
+  segunda-feira e publica o arquivo `precos.json`; ao abrir, o aplicativo
+  busca esse arquivo e atualiza as tabelas, sem ninguém editar preço na
+  mão. Por padrão vale a tabela mais barata; se a pessoa escolher um
+  fornecedor, fica nele.
 - **Orçamento** — itens com margem e desconto comerciais, histórico salvo e
   compartilhamento do texto formatado (WhatsApp etc.) ou cópia.
 - **Guia NBR** (no aplicativo Android) — resumo das normas, código de cores e
   dimensionamento rápido por bitola.
-- **Login e perfil** — entrar com Google ou e-mail e senha, criar conta e
-  recuperar senha, com os dados de cada pessoa separados.
+- **Login e perfil** — entrar com Google (com a tela de escolher a conta)
+  ou e-mail e senha, criar conta, recuperar senha e excluir a conta
+  apagando todos os dados salvos, com os dados de cada pessoa separados.
 
 Todos os campos numéricos aceitam vírgula decimal (padrão brasileiro), mostram
 a unidade e exibem erro em português quando o valor é inválido — nenhum valor
@@ -60,6 +64,8 @@ a unidade e exibem erro em português quando o valor é inválido — nenhum val
 ```
 Electric-Calculator/
 ├── index.html            # aplicativo web completo em um único arquivo (login Firebase)
+├── precos.json           # preços da semana, atualizados pelo robô toda segunda
+├── ferramentas/          # script que o robô roda para pesquisar os preços
 ├── manifest.webmanifest  # instalação como aplicativo (PWA)
 ├── sw.js                 # service worker do PWA
 ├── icon-192.png          # ícone do aplicativo
