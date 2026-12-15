@@ -15,7 +15,11 @@ import { fileURLToPath } from 'node:url';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ARQUIVO = join(RAIZ, 'precos.json');
-const MODELO = 'gemini-2.5-flash';
+// Modelos tentados em ordem: o Google aposenta modelos para usuários novos
+// (gemini-2.5-flash saiu em 2026), então o robô cai para o próximo se um
+// responder 404, em vez de quebrar a atualização da semana.
+const MODELOS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.5-flash'];
+let modeloUsado = MODELOS[0];
 
 const FORNECEDORES = ['Sil Fios e Cabos', 'Cobrecom Cabos Elétricos', 'Prysmian Group (Superastic)'];
 const BITOLAS = [0.5, 0.75, 1.0, 1.5, 2.5, 4.0, 6.0, 10.0, 16.0, 25.0, 35.0, 50.0, 70.0, 95.0, 120.0];
@@ -85,21 +89,27 @@ async function pesquisarPrecos() {
     'incluindo todas as bitolas para os três fornecedores.',
   ].join(' ');
 
-  const resposta = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODELO}:generateContent`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        tools: [{ google_search: {} }],
-      }),
-      signal: AbortSignal.timeout(180000),
-    },
-  );
-  if (!resposta.ok) {
-    falhar(`Gemini respondeu ${resposta.status}: ${(await resposta.text()).slice(0, 500)}`);
+  let resposta = null;
+  let ultimoErro = '';
+  for (const modelo of MODELOS) {
+    resposta = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          tools: [{ google_search: {} }],
+        }),
+        signal: AbortSignal.timeout(180000),
+      },
+    );
+    if (resposta.ok) { modeloUsado = modelo; break; }
+    ultimoErro = `Gemini (${modelo}) respondeu ${resposta.status}: ${(await resposta.text()).slice(0, 500)}`;
+    if (resposta.status !== 404) falhar(ultimoErro);
+    resposta = null;
   }
+  if (!resposta) falhar(ultimoErro || 'nenhum modelo do Gemini respondeu.');
   const dados = await resposta.json();
   const texto = (dados.candidates?.[0]?.content?.parts || [])
     .map(parte => parte.text || '').join('');
@@ -165,7 +175,7 @@ const saida = {
   inicio,
   fim,
   pesquisadoEm: agora.toISOString(),
-  fonte: 'gemini-2.5-flash-google-search',
+  fonte: `${modeloUsado}-google-search`,
   nota: `Preços de referência pesquisados automaticamente em ${dataBR}. Confira com o fornecedor antes de fechar orçamento.`,
   fornecedores,
 };
