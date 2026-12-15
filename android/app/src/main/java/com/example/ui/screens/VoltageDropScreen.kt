@@ -50,7 +50,6 @@ import com.example.ui.components.InvalidInputsCard
 import com.example.ui.components.NumberField
 import com.example.ui.theme.StatusCompliant
 import com.example.ui.theme.StatusNonCompliant
-import com.example.ui.theme.StatusWarning
 import com.example.model.StandardCableSections
 import com.example.model.VoltageDropResult
 import com.example.model.VoltageDropStatus
@@ -443,7 +442,6 @@ private fun SectionSelector(
 fun VoltageDropResultCard(result: VoltageDropResult) {
     val statusColor = when (result.status) {
         VoltageDropStatus.COMPLIANT -> StatusCompliant
-        VoltageDropStatus.WARNING -> StatusWarning
         VoltageDropStatus.NON_COMPLIANT -> StatusNonCompliant
     }
 
