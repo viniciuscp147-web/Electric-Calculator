@@ -50,6 +50,11 @@ a unidade e exibem erro em português quando o valor é inválido — nenhum val
 é "corrigido" silenciosamente. Resultados formatados em pt-BR
 (ex.: `3,52 kW`, `2,5 mm²`, `R$ 1.234,50`).
 
+> Os nomes Sil, Cobrecom e Prysmian pertencem às suas respectivas empresas.
+> Este aplicativo não tem ligação, parceria nem aprovação dessas empresas.
+> As tabelas de preços são valores de referência e podem ser diferentes dos
+> preços oficiais; confira sempre com o fornecedor.
+
 ## Estrutura do repositório
 
 ```
