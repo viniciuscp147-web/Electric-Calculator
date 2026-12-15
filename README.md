@@ -29,8 +29,11 @@ escuro para escolher dentro do aplicativo (a escolha fica lembrada).
   o cabo não aguenta a corrente ou quando nem a maior bitola resolve
   (condutores em paralelo ou barramento). Os botões de seção que não podem
   ser usados ficam vermelhos, qualquer que seja o problema (não suporta a
-  corrente, a queda passa de 4% ou os dois), e os avisos do porquê aparecem
-  em vermelho clarinho embaixo dos resultados. Ao mudar distância, corrente,
+  corrente, a queda passa de 4% ou os dois); a seção selecionada fica com
+  fundo branco e só o contorno preto, sem preenchimento colorido. Sem selo
+  no topo da caixa de resultado: os avisos ficam embaixo dos resultados —
+  verde quando o cabo pode ser usado e vermelhos clarinhos, com o porquê,
+  quando não pode. Ao mudar distância, corrente,
   tensão ou sistema, a menor seção que pode ser usada é selecionada
   automaticamente; distância 0 é válida e significa não considerar a
   distância (queda 0%, só a capacidade de corrente manda). A tela lembra os

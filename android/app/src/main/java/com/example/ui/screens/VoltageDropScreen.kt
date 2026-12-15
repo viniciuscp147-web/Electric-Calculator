@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -41,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -161,7 +161,7 @@ fun VoltageDropScreen(
                 ) {
                     if (inputsValid) {
                         if (inputsValid) {
-                    VoltageDropResultCard(result = result)
+                    VoltageDropResultCard(result = result, distanceMeters = PtBrNumbers.parse(distance) ?: 0.0)
                 } else {
                     InvalidInputsCard()
                 }
@@ -240,7 +240,7 @@ fun VoltageDropScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 if (inputsValid) {
-                    VoltageDropResultCard(result = result)
+                    VoltageDropResultCard(result = result, distanceMeters = PtBrNumbers.parse(distance) ?: 0.0)
                 } else {
                     InvalidInputsCard()
                 }
@@ -464,16 +464,21 @@ private fun SectionSelector(
                     SectionUsability.OK
                 }
                 val scheme = MaterialTheme.colorScheme
-                val (container, content, borderColor) = when (usability) {
-                    SectionUsability.OK -> Triple(
-                        if (isSelected) scheme.primary else scheme.surfaceVariant,
-                        if (isSelected) scheme.onPrimary else scheme.onSurfaceVariant,
-                        scheme.primary
+                // Selecionado: fundo branco (superfície no escuro) e só a
+                // voltinha preta (clara no escuro), sem preenchimento
+                // colorido — utilizável ou não.
+                val (container, content, borderColor) = when {
+                    isSelected && usability == SectionUsability.OK -> Triple(
+                        scheme.surface, scheme.onSurface, scheme.onSurface
+                    )
+                    isSelected -> Triple(
+                        scheme.surface, scheme.error, scheme.onSurface
+                    )
+                    usability == SectionUsability.OK -> Triple(
+                        scheme.surfaceVariant, scheme.onSurfaceVariant, scheme.primary
                     )
                     else -> Triple(
-                        if (isSelected) scheme.error else scheme.errorContainer,
-                        if (isSelected) scheme.onError else scheme.onErrorContainer,
-                        StatusNonCompliant
+                        scheme.errorContainer, scheme.onErrorContainer, StatusNonCompliant
                     )
                 }
                 val description = when (usability) {
@@ -492,10 +497,10 @@ private fun SectionSelector(
                         .testTag("vd_section_${sec.sectionMm2}"),
                     color = container,
                     contentColor = content,
-                    // Selecionado ganha borda grossa na cor do texto da tela,
-                    // para continuar óbvio mesmo pintado de vermelho.
+                    // Selecionado ganha só a voltinha preta bem visível
+                    // (clara no tema escuro), sem fundo colorido.
                     border = when {
-                        isSelected -> BorderStroke(2.dp, scheme.onSurface)
+                        isSelected -> BorderStroke(2.5.dp, scheme.onSurface)
                         usability != SectionUsability.OK -> BorderStroke(1.5.dp, borderColor)
                         else -> null
                     },
@@ -522,11 +527,11 @@ private fun SectionSelector(
 }
 
 @Composable
-fun VoltageDropResultCard(result: VoltageDropResult) {
-    // Problema é sempre vermelho (corrente, queda ou os dois); conforme
-    // é verde. Avisos embaixo dos resultados, em vermelho bem clarinho.
+fun VoltageDropResultCard(result: VoltageDropResult, distanceMeters: Double = 0.0) {
+    // Sem selo no topo: a caixa começa direto pelos resultados e TODOS
+    // os avisos ficam embaixo — verde quando pode usar, vermelhos
+    // quando não pode.
     val dropOverLimit = result.status != VoltageDropStatus.COMPLIANT
-    val bothProblems = result.overCurrent && dropOverLimit
     val statusColor = if (result.overCurrent || dropOverLimit) {
         StatusNonCompliant
     } else {
@@ -542,62 +547,6 @@ fun VoltageDropResultCard(result: VoltageDropResult) {
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    color = statusColor.copy(alpha = 0.15f),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = if (result.status.isCompliant) Icons.Default.CheckCircle else Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = statusColor,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = when {
-                                bothProblems -> "Não aguenta a corrente e queda acima de 4%"
-                                result.overCurrent -> "Cabo não aguenta a corrente"
-                                else -> result.status.title
-                            },
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            color = statusColor
-                        )
-                    }
-                }
-
-                Text(
-                    text = "Limite NBR: 4,0%",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = if (result.overCurrent) {
-                    "Este cabo não suporta a corrente da carga. " +
-                        "Ele suporta no máximo ${PtBrNumbers.formatTrimmed(result.sectionAmpacityA)} A."
-                } else {
-                    result.status.description
-                },
-                style = MaterialTheme.typography.bodySmall.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -673,16 +622,40 @@ fun VoltageDropResultCard(result: VoltageDropResult) {
                 )
             }
 
-            // Avisos embaixo dos resultados, todos em vermelho clarinho:
-            // dois problemas mostram os dois avisos.
+            // Avisos embaixo dos resultados: verde quando pode usar;
+            // vermelhos clarinhos quando não pode (dois problemas
+            // mostram os dois avisos).
+            if (!result.overCurrent && !dropOverLimit) {
+                Spacer(modifier = Modifier.height(10.dp))
+                val greenText = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+                    Color(0xFF4ADE80)
+                } else {
+                    StatusCompliant
+                }
+                VoltageDropWarningBanner(
+                    text = if (distanceMeters == 0.0) {
+                        "Este cabo pode ser usado. Ele suporta a corrente da carga " +
+                            "(distância 0: queda não considerada)."
+                    } else {
+                        "Este cabo pode ser usado. A queda está dentro do limite " +
+                            "de 4% e ele suporta a corrente da carga."
+                    },
+                    containerColor = StatusCompliant.copy(alpha = 0.15f),
+                    contentColor = greenText,
+                    iconTint = greenText,
+                    icon = Icons.Default.CheckCircle
+                )
+            }
             if (result.overCurrent) {
                 Spacer(modifier = Modifier.height(10.dp))
                 VoltageDropWarningBanner(
                     text = if (result.suggestedSectionMeetsLimit) {
                         "Este cabo não suporta a corrente da carga. " +
+                            "Ele suporta no máximo ${PtBrNumbers.formatTrimmed(result.sectionAmpacityA)} A. " +
                             "Escolha uma seção maior: no mínimo ${PtBrNumbers.formatSection(result.suggestedSectionMm2)}."
                     } else {
                         "Este cabo não suporta a corrente da carga. " +
+                            "Ele suporta no máximo ${PtBrNumbers.formatTrimmed(result.sectionAmpacityA)} A. " +
                             "Nem a maior bitola padrão (120 mm²) resolve neste circuito. " +
                             "Divida a carga, aproxime o quadro ou use um alimentador dedicado."
                     },
@@ -727,7 +700,8 @@ private fun VoltageDropWarningBanner(
     text: String,
     containerColor: Color,
     contentColor: Color,
-    iconTint: Color
+    iconTint: Color,
+    icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Default.Info
 ) {
     Surface(
         color = containerColor,
@@ -739,7 +713,7 @@ private fun VoltageDropWarningBanner(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                Icons.Default.Info,
+                icon,
                 contentDescription = null,
                 tint = iconTint,
                 modifier = Modifier.size(18.dp)
