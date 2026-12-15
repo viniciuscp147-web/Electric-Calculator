@@ -12,10 +12,10 @@ automático, seguindo o aparelho.
 
 | Versão | Baixar | Como usar |
 | --- | --- | --- |
-| **Android (APK)** | em breve | Clique no link e o APK baixa. Se baixou no computador, passe o arquivo para o celular. No celular, toque no arquivo baixado para instalar. O Android pode bloquear a instalação por segurança, porque o APK veio de fora da Play Store: se aparecer o aviso, permita instalar mesmo assim. |
-| **Windows (EXE)** | em breve | Clique no link, o arquivo baixa no seu computador, e dê dois cliques nele para abrir. Não precisa instalar. Se aparecer a tela azul do SmartScreen, clique em "Mais informações" e depois em "Executar assim mesmo". |
-| **Linux** | em breve | Clique no link, o arquivo baixa no seu computador, e dê dois cliques nele para abrir. Se não abrir, clique com o botão direito, Propriedades, e marque "Permitir executar como programa". |
-| **Mac** | em breve | Clique no link, o arquivo baixa no seu computador, descompacte e dê dois cliques no aplicativo para abrir. Na primeira vez, clique com o botão direito e escolha "Abrir". |
+| **Android (APK)** | [Baixe o APK](https://github.com/viniciuscp147-web/Electric-Calculator/releases/latest/download/Electric-Calculator.apk) | Clique no link e o APK baixa. Se baixou no computador, passe o arquivo para o celular. No celular, toque no arquivo baixado para instalar. O Android pode bloquear a instalação por segurança, porque o APK veio de fora da Play Store: se aparecer o aviso, permita instalar mesmo assim. |
+| **Windows (EXE)** | [Baixe para Windows](https://github.com/viniciuscp147-web/Electric-Calculator/releases/latest/download/Electric-Calculator-Windows.exe) | Clique no link, o arquivo baixa no seu computador, e dê dois cliques nele para abrir. Não precisa instalar. Se aparecer a tela azul do SmartScreen, clique em "Mais informações" e depois em "Executar assim mesmo". |
+| **Linux** | [Baixe para Linux](https://github.com/viniciuscp147-web/Electric-Calculator/releases/latest/download/Electric-Calculator-Linux.AppImage) | Clique no link, o arquivo baixa no seu computador, e dê dois cliques nele para abrir. Se não abrir, clique com o botão direito, Propriedades, e marque "Permitir executar como programa". |
+| **Mac** | [Baixe para Mac](https://github.com/viniciuscp147-web/Electric-Calculator/releases/latest/download/Electric-Calculator-Mac.zip) | Clique no link, o arquivo baixa no seu computador, descompacte e dê dois cliques no aplicativo para abrir. Na primeira vez, clique com o botão direito e escolha "Abrir". |
 | **iPhone e iPad** | [Baixe o PWA](https://viniciuscp147-web.github.io/Electric-Calculator/) | Clique no link, ele abre no Safari. Toque em Compartilhar e depois em "Adicionar à Tela de Início". Fica igual a um aplicativo, com ícone na tela. |
 | **Chromebook e Google Book** | [Baixe o PWA](https://viniciuscp147-web.github.io/Electric-Calculator/) | Clique no link, ele abre no Chrome. Clique no ícone de instalar, na barra de endereço. Fica igual a um aplicativo, com ícone na tela. |
 
@@ -65,6 +65,8 @@ Electric-Calculator/
 ├── icon-192.png          # ícone do aplicativo
 ├── icon-512.png          # ícone do aplicativo
 ├── android/              # código-fonte do APK (Kotlin + Jetpack Compose)
+├── desktop/              # aplicativo de computador (Electron: Windows, Linux e Mac)
+├── .github/workflows/    # geração automática dos downloads (Release)
 ├── LICENSE               # todos os direitos reservados
 └── README.md             # este arquivo
 ```
