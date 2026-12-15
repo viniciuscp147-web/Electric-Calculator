@@ -1,0 +1,34 @@
+{
+  "project_info": {
+    "project_number": "774906946730",
+    "project_id": "eletric-calculator",
+    "storage_bucket": "eletric-calculator.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:774906946730:android:3b3767b960233760969cd3",
+        "android_client_info": {
+          "package_name": "com.aistudio.cabocalc.qrvw"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "774906946730-7kcmn33pa20fpgit3a4kg7ggki1qro1m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAOL2I29Haiby3XcZIEbXRziAQEpILRUfc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
