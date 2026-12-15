@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Eletric Calculator: queda de tensão (NBR 5410), potência e Lei de Ohm, preços de cabos, tabelas semanais de fornecedores e orçamento — em um único arquivo, sem internet.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#C2410C">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F172A">
+<title>Eletric Calculator — Queda de tensão, cabos e orçamento</title>
+<style>
+:root{
+  --bg:#F8FAFC;--sf:#FFFFFF;--sv:#EEF2F7;--on:#1E293B;--ov:#475569;
+  --pr:#C2410C;--onpr:#FFFFFF;--pc:#FFEDD5;--onpc:#7C2D12;
+  --sc:#E0F2FE;--onsc:#075985;--er:#B91C1C;--ec:#FEF2F2;--oec:#7F1D1D;
+  --ol:#64748B;--line:#E2E8F0;--ok:#166534;--warn:#92400E;--bad:#B91C1C;
+  --shadow:0 1px 3px rgb(15 23 42/.10),0 4px 14px rgb(15 23 42/.06);
+  --radius:16px;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    --bg:#0F172A;--sf:#1E293B;--sv:#2B3A52;--on:#F1F5F9;--ov:#A9B8CC;
+    --pr:#FB923C;--onpr:#431407;--pc:#7C2D12;--onpc:#FFEDD5;
+    --sc:#0C4A6E;--onsc:#E0F2FE;--er:#FCA5A5;--ec:#450A0A;--oec:#FECACA;
+    --ol:#7C8DA6;--line:#334155;--ok:#4ADE80;--warn:#FBBF24;--bad:#F87171;
+    --shadow:0 1px 3px rgb(0 0 0/.45),0 4px 14px rgb(0 0 0/.35);
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--on);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pr);outline-offset:2px;border-radius:6px}
+#app{display:flex;height:100dvh}
+#rail{display:none;flex-direction:column;align-items:stretch;width:96px;flex:none;background:var(--sf);border-right:1px solid var(--line);padding:16px 8px calc(16px + env(safe-area-inset-bottom,0px))}
+#rail .logo{color:var(--pr);font-weight:800;font-size:13px;line-height:1.25;text-align:center;margin-bottom:16px}
+#rail .logo svg{display:block;margin:0 auto 4px}
+#col{flex:1;display:flex;flex-direction:column;min-width:0;height:100%}
+#top{background:var(--sf);border-bottom:1px solid var(--line);color:var(--pr);font-size:20px;font-weight:800;letter-spacing:.2px;text-align:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px}
+#top small{display:block;color:var(--ov);font-size:12px;font-weight:500;letter-spacing:0}
+#main{flex:1;overflow:auto;overscroll-behavior:contain}
+#bar{display:flex;background:var(--sf);border-top:1px solid var(--line);box-shadow:0 -2px 10px rgb(15 23 42/.08);padding-bottom:env(safe-area-inset-bottom,0px)}
+.nv{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:11px;line-height:1.2;color:var(--ov);cursor:pointer;border:0;background:none;position:relative}
+.nv svg{width:24px;height:24px;fill:currentColor;padding:4px 16px;box-sizing:content-box;border-radius:16px}
+.nv.on{color:var(--pr);font-weight:700}.nv.on svg{background:var(--pc)}
+.nv b{position:absolute;top:4px;left:55%;background:var(--bad);color:#fff;border-radius:9px;font-size:10px;line-height:1.5;min-width:16px;padding:0 4px;text-align:center}
+@media(min-width:720px){
+  #rail{display:flex}#bar{display:none}
+  #top{text-align:left;padding-left:24px}
+  .mo{display:none!important}
+  #rail .nv{width:100%;font-size:11px;padding:10px 2px;border-radius:12px}
+  #rail .sp{flex:1}
+}
+@media(max-width:719px){.wo{display:none!important}#top small{display:none}}
+.pg{padding:16px 16px 32px;max-width:920px;margin:0 auto;width:100%}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px;padding:24px;max-width:1180px;margin:0 auto;width:100%;align-items:start}
+@media(max-width:719px){.cols{display:block;padding:16px 16px 32px}.cols>*+*{margin-top:20px}}
+h1{margin:0;font-size:22px;line-height:1.25;font-weight:750;overflow-wrap:break-word}
+.sub{color:var(--ov);font-size:13px;overflow-wrap:break-word}
+@media(min-width:720px){h1{font-size:25px}.sub{font-size:14px}}
+h3{margin:0;font-size:16px;font-weight:700}h4{margin:0;font-size:14px;font-weight:700}
+.sp8{height:8px}.sp12{height:12px}.sp16{height:16px}.mt{margin-top:14px}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin:0 0 4px;overflow-wrap:break-word}
+.card.sm{border-radius:12px;padding:12px;margin:6px 0;box-shadow:none}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.row>*{min-width:0}.rowb{align-items:flex-end}
+.g{display:flex;gap:8px}.g>*{flex:1;min-width:0}
+.sc{display:flex;gap:6px;overflow-x:auto;padding:4px 2px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.sc>*{flex:none}
+.btn{border:0;border-radius:12px;background:var(--pr);color:var(--onpr);font-weight:700;font-size:15px;min-height:48px;padding:10px 16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-align:center}
+.btn:hover{filter:brightness(1.06)}.btn:active{filter:brightness(.96)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;filter:none}
+.btn.t{background:var(--pc);color:var(--onpc);border-radius:10px;min-height:40px;padding:8px 10px;font-size:12px;font-weight:700;width:auto}
+.btn.t.f{flex:1;min-width:0}
+.btn.o{background:transparent;color:var(--pr);border:1.5px solid var(--ol)}
+.btn.s{border-radius:10px;min-height:44px}
+.btn.d{background:#B91C1C;color:#fff;border-radius:10px;min-height:44px;font-size:13px}
+.btn.ic{background:var(--sv);color:var(--on);width:48px;height:48px;min-height:48px;padding:0;font-size:22px;flex:none}
+.btn svg{width:18px;height:18px;fill:currentColor;flex:none}
+.chip{border-radius:10px;background:var(--sv);color:var(--ov);padding:9px 11px;cursor:pointer;border:1px solid transparent;font-size:13px;font-weight:550;white-space:nowrap;min-height:40px}
+.chip.on{background:var(--pr);color:var(--onpr);font-weight:800}
+.chip.bad{background:var(--ec);color:var(--er);border-color:currentColor}
+.chip.on.bad{background:var(--bad);color:#fff}
+.chip.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn);border-color:currentColor}
+.chip.on.warn{background:var(--warn);color:#fff}
+.chip.gg{padding:10px 14px;text-align:center;border-radius:12px}
+.chip.gg small{display:block;font-size:11px;font-weight:700;margin-top:2px}
+.chip.gg:not(.on) small{color:var(--pr)}
+.tf{position:relative;display:block;margin:0;min-width:0}
+.tf>span{position:absolute;top:-8px;left:10px;background:var(--bg);padding:0 5px;font-size:11.5px;font-weight:600;color:var(--ov);z-index:1;max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .tf>span,.dlg .tf>span{background:var(--sf)}
+.tf input{width:100%;min-width:0;padding:14px 12px;border:1.5px solid var(--ol);border-radius:10px;background:transparent;color:var(--on);font-size:16px}
+.tf input::placeholder{color:var(--ov);opacity:.85}
+.tf input:focus{outline:2.5px solid var(--pr);outline-offset:1px;border-color:transparent}
+.tf input[aria-invalid=true]{border-color:var(--bad);background:var(--ec)}
+.ferr{display:block;color:var(--er);font-size:12.5px;font-weight:600;line-height:1.35;margin-top:5px}
+.ferr:empty{display:none}
+.errcard{border:1.5px solid var(--bad);background:var(--ec);color:var(--oec)}
+.errcard h3{color:var(--er)}
+.errcard ul{margin:8px 0;padding-left:20px}
+.errcard .sub{color:var(--oec)}
+.ci{display:block;width:100%;border:1px solid transparent;border-radius:12px;padding:12px 8px;background:var(--sv);color:var(--ov);cursor:pointer;text-align:center;min-height:56px}
+.ci.on{background:var(--pr);color:var(--onpr);font-weight:700}
+.ci b{display:block;font-size:12.5px;line-height:1.3}.ci small{font-size:10.5px;opacity:.9}
+.bdg{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:5px 10px;font-weight:700;font-size:11.5px;line-height:1.3;max-width:100%}
+.lbl{font-size:11.5px;font-weight:700;color:var(--ov)}
+.pri{color:var(--pr)}.b{font-weight:700}.xb{font-weight:800}
+hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-top:7px}
+.kv>span{min-width:0}.kv b{text-align:right;overflow-wrap:break-word;min-width:0}
+.big{font-size:clamp(30px,9vw,40px);font-weight:850;line-height:1.15;overflow-wrap:break-word}
+.prg{height:9px;border-radius:5px;background:var(--sv);overflow:hidden}
+.prg i{display:block;height:100%;border-radius:5px}
+.haz{background:var(--ec);border:2px solid var(--bad);border-radius:12px;padding:14px;color:var(--oec);margin-top:14px}
+.haz .row{font-size:12.5px;margin-top:6px;flex-wrap:wrap}
+.note{background:var(--ec);color:var(--oec);border-radius:10px;padding:11px 12px;font-weight:600;font-size:12.5px;margin-top:10px;display:flex;gap:8px;align-items:flex-start}
+.note svg{flex:none;margin-top:1px}
+.sw{position:relative;width:52px;height:32px;flex:none;display:inline-block}
+.sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1;width:100%;height:100%}
+.sw i{position:absolute;inset:0;border-radius:16px;background:var(--sv);border:2px solid var(--ol);pointer-events:none}
+.sw i:after{content:"";position:absolute;top:5px;left:5px;width:18px;height:18px;border-radius:50%;background:var(--ov);transition:transform .2s}
+.sw input:checked+i{background:var(--pr);border-color:var(--pr)}
+.sw input:checked+i:after{transform:translateX(20px);background:var(--onpr)}
+.sw input:focus-visible+i{outline:3px solid var(--pr);outline-offset:2px}
+.tabs{display:flex;overflow-x:auto;background:var(--sv);border-radius:12px;scrollbar-width:thin}
+.tabs button{flex:1 0 auto;border:0;background:none;color:var(--ov);padding:13px 14px;font-size:12.5px;font-weight:700;cursor:pointer;border-bottom:3px solid transparent;min-height:48px}
+.tabs button.on{color:var(--pr);border-color:var(--pr)}
+input[type=range]{width:100%;accent-color:var(--pr);min-height:32px;margin:2px 0}
+.cv{display:flex;align-items:center;gap:16px;background:#334155;color:#F1F5F9;border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.cv .sub{color:#CBD5E1}.cv .pri{color:#FDBA74}
+.cv .ci2{width:90px;height:90px;border-radius:50%;background:#0F172A;padding:4px;flex:none;display:flex;align-items:center;justify-content:center;box-sizing:border-box}.cv .ci2 svg{display:block;width:100%;height:100%}
+.cv>div:last-child{min-width:0;overflow-wrap:break-word}
+#sn{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1E293B;color:#F8FAFC;padding:12px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:40;max-width:min(92vw,480px);box-shadow:0 4px 16px rgb(0 0 0/.35);text-align:center}
+#sn.on{opacity:1}
+.ov{position:fixed;inset:0;background:rgb(2 6 23/.55);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+.dlg{background:var(--sf);color:var(--on);border-radius:20px;padding:22px;width:100%;max-width:420px;max-height:92dvh;overflow:auto;box-shadow:var(--shadow)}
+.dlg h3{font-size:19px;margin-bottom:12px}
+.dlg .act{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;flex-wrap:wrap}
+.dlg .act button{border:0;background:none;color:var(--pr);font-weight:700;font-size:14px;padding:11px 14px;cursor:pointer;border-radius:20px;min-height:44px}
+.dlg .act .ok{background:var(--pr);color:var(--onpr)}
+.dlg .act .ok.danger{background:#B91C1C;color:#fff}
+.cb{width:38px;height:38px;border-radius:50%;border:2px solid rgb(255 255 255/.5);display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;flex:none}
+.em{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 20px;min-height:55dvh;gap:10px;max-width:640px;margin:0 auto}
+.em svg{width:72px;height:72px;fill:var(--pr);opacity:.55}
+.banner{width:100%;text-align:left;cursor:pointer;font:inherit;color:var(--onpc);background:var(--pc);display:flex;align-items:center;gap:10px}
+.saved{margin-top:24px}
+@media(max-width:420px){
+  .pg{padding:14px 12px 28px}.cols{padding:14px 12px 28px}
+  .card{padding:14px}.cv{gap:12px;padding:14px}.cv .ci2{width:72px;height:72px}
+  .nv{font-size:10px}.nv svg{padding:4px 10px}
+  .btn{padding:10px 10px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+  #rail,#bar,#top,#sn,.btn{display:none!important}
+  #app,#col{height:auto}#main{overflow:visible}
+  body{background:#fff}.card{box-shadow:none}
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0F172A">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<div id="app">
+  <nav id="rail" aria-label="Navegação principal"></nav>
+  <div id="col">
+    <header id="top"></header>
+    <main id="main" tabindex="-1"></main>
+    <nav id="bar" aria-label="Navegação principal"></nav>
+  </div>
+</div>
+<div id="sn" role="status" aria-live="polite"></div>
+<script>
+/* ===== model/CableModels.kt ===== */
+const SEC=[[0.5,9,6,"Sinalização, interfonia e comando",4.8],[0.75,12,10,"Luminárias, abajures e ligação de aparelhos",7.2],[1,14.5,10,"Circuitos de comando e pequenos pontos",9.6],[1.5,17.5,10,"Mínimo NBR 5410 para Iluminação",14.4],[2.5,24,20,"Mínimo NBR 5410 para Tomadas de Uso Geral (TUG)",24],[4,32,25,"Chuveiros 127V/220V (até 5500W), Tomadas TUE",38.4],[6,41,32,"Chuveiros potentes (7500W), Ar-Condicionado grande",57.6],[10,57,50,"Entrada padrão, alimentador QDC bifásico/trifásico",96],[16,76,70,"Alimentador principal de residências de alto padrão",153.6],[25,101,90,"Entradas de força comerciais e painéis centrais",240],[35,125,100,"Entradas gerais de edifícios e subestações",336],[50,151,125,"Alimentadores industriais e comerciais pesados",480],[70,192,175,"Grandes centros de medição e alimentadores primários",672],[95,232,200,"Distribuição pesada e entradas de edifícios",912],[120,269,250,"Alimentação de transformadores e grandes quadros",1152]]
+.map(([s,a,b,t,w])=>({s,a,b,t,w,label:ds(s)+" mm²"}));
+const bySec=s=>SEC.find(x=>x.s===s)||{s,label:s+" mm²",a:0,b:0,t:"Uso especializado",w:0};
+const COLOR={name:"Azul Claro",c:"#2563EB",tc:"#fff"}; // CableColor.BLUE (padrão do app)
+/* ===== helpers (formatação pt-BR e validação) ===== */
+/* Número curto em pt-BR, sem zeros à toa: 2,5 · 4 · 0,75 · 17,5 */
+function ds(x){return Number.isFinite(x)?x.toLocaleString('pt-BR',{maximumFractionDigits:2}):'—'}
+const kd=ds;
+/* Número com casas fixas e milhar em pt-BR: f(1234.5,2) = "1.234,50" */
+const f=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const brl=v=>Number.isFinite(v)?new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v):'—';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* Aceita "30", "30,5", "30.5" e "1.234,56". Vazio ou texto inválido -> null (nunca 0 silencioso). */
+const num=s=>{
+  if(typeof s==='number')return Number.isFinite(s)?s:null;
+  s=String(s==null?'':s).trim().replace(/\s/g,'');
+  if(s===''||!/^[+-]?[\d.,]+$/.test(s))return null;
+  if(s.includes(',')){
+    if((s.match(/,/g)||[]).length>1)return null;
+    s=s.replace(/\./g,'').replace(',','.');
+  }else if((s.match(/\./g)||[]).length>1)return null;
+  const v=Number(s);
+  return Number.isFinite(v)?v:null;
+};
+/* Valida um campo e devolve a mensagem de erro em pt-BR ('' se estiver ok). */
+function fieldErr(raw,label,{gt=null,gte=null,max=null,example=''}={}){
+  const v=num(raw);
+  if(v===null)return String(raw==null?'':raw).trim()===''
+    ?`Informe ${label}.`
+    :`${label[0].toUpperCase()+label.slice(1)} deve ser um número válido${example?`, como ${example}`:''}.`;
+  if(gt!==null&&!(v>gt))return gt===0
+    ?`${label[0].toUpperCase()+label.slice(1)} deve ser maior que zero.`
+    :`${label[0].toUpperCase()+label.slice(1)} deve ser maior que ${ds(gt)}.`;
+  if(gte!==null&&v<gte)return `${label[0].toUpperCase()+label.slice(1)} não pode ser menor que ${ds(gte)}.`;
+  if(max!==null&&v>max)return `${label[0].toUpperCase()+label.slice(1)} deve ser no máximo ${ds(max)}.`;
+  return '';
+}
+function pfErr(raw){
+  const v=num(raw);
+  if(v===null)return fieldErr(raw,'o fator de potência',{example:'0,92'});
+  return v>0&&v<=1?''
+    :'O fator de potência deve ser maior que 0 e no máximo 1 (ex.: 0,92 para motores; 1 para carga resistiva).';
+}
+/* Erros dos campos da tela atual, por nome de campo (data-field). */
+function errorsFor(){
+  const e={},add=(k,msg)=>{if(msg)e[k]=msg};
+  if(st.tab==='VD'){
+    add('dist',fieldErr(st.vd.dist,'a distância',{gt:0,example:'30'}));
+    add('cur',fieldErr(st.vd.cur,'a corrente',{gt:0,example:'16'}));
+    add('volt',fieldErr(st.vd.volt,'a tensão da rede',{gt:0,example:'220'}));
+  }else if(st.tab==='POWER'){
+    const p=st.pw;
+    if(p.mode==='SIZ'||p.mode==='P'||p.mode==='V')
+      add('a',fieldErr(p.a,'a corrente',{gt:0,example:'16'}));
+    if(p.mode==='I'||p.mode==='V')
+      add('w',fieldErr(p.w,'a potência',{gt:0,example:'3500'}));
+    if(p.mode==='I'||p.mode==='P')
+      add('v',fieldErr(p.v,'a tensão da rede',{gt:0,example:'220'}));
+    if(p.mode!=='SIZ')add('pf',pfErr(p.pf));
+  }else if(st.tab==='PRICES'){
+    add('meters',fieldErr(st.meters,'a quantidade de metros',{gt:0,example:'100'}));
+  }
+  return e;
+}
+const hasErr=e=>Object.keys(e).length>0;
+function errCard(e){
+  return `<div class="card errcard"><h3>Confira os valores informados</h3>
+  <ul>${Object.values(e).map(m=>`<li>${esc(m)}</li>`).join('')}</ul>
+  <div class="sub">Corrija os campos destacados em vermelho para ver o resultado. Nenhum cálculo foi feito com valor inválido.</div></div>`;
+}
+/* Marca os campos inválidos na tela (sem re-renderizar o formulário, para não perder o foco). */
+function markErrors(){
+  const e=errorsFor();
+  document.querySelectorAll('[data-field]').forEach(inp=>{
+    const msg=e[inp.dataset.field]||'';
+    inp.setAttribute('aria-invalid',msg?'true':'false');
+    const el=document.getElementById('err-'+inp.dataset.field);
+    if(el)el.textContent=msg;
+  });
+}
+/* ===== model/ElectricalCalculations.kt ===== */
+const RHO=0.021; /* resistividade do cobre usada no app (Ω·mm²/m) */
+/* ΔV = k·ρ·L·I/S  (k=2 mono/bifásico, k=√3 trifásico)
+   Perda no cabo = (2 ou 3)·R·I², com R = ρ·L/S por condutor.
+   Status: queda ≤4% OK · acima de 4% fora do limite (laranja) · corrente acima
+   da capacidade da bitola = cabo sobrecarregado (OVER), independente da queda. */
+function vdCalc(dist,sec,cur,volt,three){
+  const info=bySec(sec),maxA=info.a;
+  if(![dist,sec,cur,volt].every(Number.isFinite)||dist<=0||sec<=0||cur<=0||volt<=0||maxA<=0)
+    return{err:'Valores inválidos para o cálculo de queda de tensão.',st:'INVALID',
+      dV:NaN,pct:NaN,fin:NaN,loss:NaN,sug:NaN,maxA,over:false,minCur:NaN,exceeds:false,sugOk:false,msg:null};
+  const k=three?Math.sqrt(3):2,last=SEC[SEC.length-1];
+  const over=cur>maxA,exceeds=cur>last.a;
+  const minCur=(SEC.find(x=>x.a>=cur)||last).s;
+  const dV=k*RHO*dist*cur/sec,pct=dV/volt*100,R=RHO*dist/sec,loss=(three?3:2)*R*cur*cur;
+  const minVdSec=k*RHO*dist*cur/(0.04*volt);
+  const sugVd=(SEC.find(x=>x.s>=minVdSec)||last).s;
+  const sug=Math.max(sugVd,minCur);
+  const sugInfo=bySec(sug);
+  const sugOk=cur<=sugInfo.a&&(k*RHO*dist*cur/sug)/volt*100<=4;
+  const ov=over?(cur-maxA)/maxA*100:0;
+  const st=over?'OVER':pct<=4?'OK':'BAD';
+  return{err:null,dV,pct,fin:volt-dV,st,sug,sugOk,loss,maxA,over,exceeds,minCur,
+    msg:over?`O cabo de ${ds(sec)} mm² NÃO está de acordo com a corrente de ${f(cur,1)} A! Este condutor suporta no máximo ${ds(maxA)} A (NBR 5410). A corrente aplicada ultrapassa a capacidade em +${f(ov,1)}%, gerando risco grave de superaquecimento e incêndio! ${exceeds
+      ?`A corrente também passa da maior bitola desta tabela (${ds(last.s)} mm², ${ds(last.a)} A): é preciso um projeto específico, com condutores em paralelo ou barramento.`
+      :`A bitola mínima obrigatória para esta corrente é de ${ds(minCur)} mm².`}`:null};
+}
+const VDST={OK:["Em Conformidade NBR 5410",true,"var(--ok)"],BAD:["Fora do limite (queda acima de 4%)",false,"var(--warn)"],OVER:["Cabo NÃO está de acordo com a corrente!",false,"var(--bad)"],INVALID:["Confira os valores",false,"var(--bad)"]};
+const minCable=a=>a<=0?SEC[0]:(SEC.find(x=>x.a>=a)||SEC[SEC.length-1]);
+/* P = V·I·FP (×√3 no trifásico). FP precisa estar em (0, 1]: fora disso é erro,
+   sem ajuste silencioso. Só valida os campos usados no modo escolhido. */
+function powCalc(mode,w,v,a,pf,three){
+  const fc=three?Math.sqrt(3):1;
+  const form={I:three?"I = P / (√3 × V × FP)":"I = P / (V × FP)",
+              P:three?"P = √3 × V × I × FP":"P = V × I × FP",
+              V:three?"V = P / (√3 × I × FP)":"V = P / (I × FP)"}[mode];
+  const bad=(x)=>!Number.isFinite(x)||x<=0;
+  if(bad(pf)||pf>1)return{err:'O fator de potência deve ser maior que 0 e no máximo 1 (ex.: 0,92).',val:NaN,txt:'—',form};
+  if(mode==='I'){
+    if(bad(w)||bad(v))return{err:'Informe potência e tensão maiores que zero.',val:NaN,txt:'—',form};
+    const x=w/(v*fc*pf);return{err:null,val:x,txt:f(x,2)+" A",form};
+  }
+  if(mode==='P'){
+    if(bad(v)||bad(a))return{err:'Informe tensão e corrente maiores que zero.',val:NaN,txt:'—',form};
+    const x=v*a*fc*pf;
+    return{err:null,val:x,txt:x>=1000?`${f(x/1000,2)} kW (${f(x,0)} W)`:f(x,1)+" W",form};
+  }
+  if(bad(w)||bad(a))return{err:'Informe potência e corrente maiores que zero.',val:NaN,txt:'—',form};
+  const x=w/(a*fc*pf);return{err:null,val:x,txt:f(x,1)+" V",form};
+}
+/* ===== data/DefaultSupplierData.kt ===== */
+const P_SIL=[1.45,1.85,2.20,2.85,4.55,7.30,11.10,18.80,29.50,45.90,63.50,91.20,130.50,179.00,228.00];
+const P_COB=[1.42,1.80,2.15,2.78,4.48,7.15,10.90,18.40,28.90,45.20,62.10,89.80,128.00,175.00,224.00];
+const P_PRY=[1.55,1.95,2.35,3.05,4.85,7.70,11.65,19.60,30.80,47.90,66.00,94.50,135.00,185.00,235.00];
+const pm=a=>Object.fromEntries(SEC.map((x,i)=>[x.s,a[i]]));
+const fl2=x=>Math.trunc(x*100)/100;
+function defaults(){const n=Date.now(),D=86400000;return[
+ {id:"table_sil_w43_2026",sup:"Sil Fios e Cabos",wk:43,yr:2026,ini:"19/10/2026",fim:"25/10/2026",act:true,adj:2.4,pr:pm(P_SIL),disc:5,upd:n,notes:"Tabela oficial semanal atualizada com base na cotação LME do cobre (+2,4%)."},
+ {id:"table_cobrecom_w43_2026",sup:"Cobrecom Cabos Elétricos",wk:43,yr:2026,ini:"19/10/2026",fim:"25/10/2026",act:false,adj:1.8,pr:pm(P_COB),disc:6,upd:n-D,notes:"Tabela distribuidor Cobrecom vigente para pronta entrega."},
+ {id:"table_prysmian_w43_2026",sup:"Prysmian Group (Superastic)",wk:43,yr:2026,ini:"19/10/2026",fim:"25/10/2026",act:false,adj:3.0,pr:pm(P_PRY),disc:4,upd:n-2*D,notes:"Linha antichama BWF com certificação Inmetro e selo Qualifio."},
+ {id:"table_sil_w42_2026",sup:"Sil Fios e Cabos",wk:42,yr:2026,ini:"12/10/2026",fim:"18/10/2026",act:false,adj:0,pr:pm(P_SIL.map(p=>fl2(p/1.024))),disc:5,upd:n-7*D,notes:"Tabela arquivada da semana anterior."}]}
+/* ===== data/ (Room → localStorage) + AuthManager (SharedPreferences → localStorage) ===== */
+let DB={tables:[],quotes:[]},AUTH={};
+try{const d=JSON.parse(localStorage.getItem('cc_db'));if(d&&d.tables)DB=d}catch(e){}
+try{AUTH=JSON.parse(localStorage.getItem('cc_auth'))||{}}catch(e){}
+if(!DB.tables.length)DB.tables=defaults();
+const saveDB=()=>{try{localStorage.setItem('cc_db',JSON.stringify(DB))}catch(e){}cloudSave()};
+/* ===== Conta na nuvem (Firebase Auth + Firestore) =====
+   Para ligar: criar o projeto no Firebase, ativar Authentication (Google e
+   E-mail/senha) e Firestore, e colar aqui o objeto de configuração do app web.
+   Com FIREBASE_CONFIG preenchido, o login passa a ser o de verdade e os dados
+   (tabelas e orçamentos) sincronizam na conta, em qualquer aparelho. */
+const FIREBASE_CONFIG={apiKey:"AIzaSyAOL2I29Haiby3XcZIEbXRziAQEpILRUfc",authDomain:"eletric-calculator.firebaseapp.com",projectId:"eletric-calculator",storageBucket:"eletric-calculator.firebasestorage.app",messagingSenderId:"774906946730",appId:"1:774906946730:web:c3f34df0a4371740969cd3"};
+let FB=null,cloudTimer=null;
+async function cloudInit(){
+ if(!FIREBASE_CONFIG||FB)return FB;
+ const V='https://www.gstatic.com/firebasejs/11.0.2/';
+ const [app,auth,fs]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js')]);
+ const a=app.initializeApp(FIREBASE_CONFIG);
+ FB={auth:auth.getAuth(a),db:fs.getFirestore(a),authMod:auth,fsMod:fs};
+ auth.onAuthStateChanged(FB.auth,async u=>{
+  if(u){Object.assign(AUTH,{on:true,email:u.email||'',name:u.displayName||(u.email||'').split('@')[0],prov:u.providerData[0]&&u.providerData[0].providerId==='google.com'?'GOOGLE':'EMAIL',uid:u.uid});
+   saveAuth();st.user=AUTH;
+   try{const snap=await fs.getDoc(fs.doc(FB.db,'usuarios',u.uid));
+    if(snap.exists()&&snap.data().db){DB=snap.data().db;try{localStorage.setItem('cc_db',JSON.stringify(DB))}catch(e){}}
+    else cloudSave(true)}catch(e){}
+  }else{AUTH.on=false;delete AUTH.uid;saveAuth();st.user=null}
+  render()});
+ return FB}
+function cloudSave(now){
+ if(!FIREBASE_CONFIG||!FB||!AUTH.on||!AUTH.uid)return;
+ clearTimeout(cloudTimer);
+ const write=()=>{FB.fsMod.setDoc(FB.fsMod.doc(FB.db,'usuarios',AUTH.uid),{db:DB,upd:Date.now()}).catch(()=>{})};
+ if(now)write();else cloudTimer=setTimeout(write,800)}
+addEventListener('load',()=>{cloudInit().catch(()=>{});if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})});
+/* Semana atual (ISO, segunda a domingo) e virada automática de semana:
+   cada fornecedor ganha a tabela da semana atual a partir da mais recente dele,
+   e o fornecedor que estava ativo continua ativo, já na semana nova.
+   Os preços são mantidos da semana anterior até alguém aplicar um reajuste —
+   o app não inventa preço novo sozinho. */
+function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+ const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);
+ const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));
+ return{wk:Math.ceil(((t-y0)/86400000+1)/7),yr:t.getUTCFullYear()}}
+const fmtBR=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+(function rollWeeks(){
+ const now=new Date(),{wk,yr}=isoWeek(now);
+ const mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()||7)-1));
+ const sun=new Date(mon);sun.setDate(mon.getDate()+6);
+ const ini=fmtBR(mon),fim=fmtBR(sun);
+ const latest={};
+ for(const t of DB.tables){const cur=latest[t.sup];
+  if(!cur||t.yr>cur.yr||(t.yr===cur.yr&&t.wk>cur.wk))latest[t.sup]=t}
+ let changed=false;
+ for(const sup of Object.keys(latest)){
+  if(DB.tables.some(t=>t.sup===sup&&t.wk===wk&&t.yr===yr))continue;
+  const base=latest[sup];
+  DB.tables.push({id:'table_auto_'+sup.toLowerCase().replace(/[^a-z0-9]+/g,'_')+'_w'+wk+'_'+yr,
+   sup,wk,yr,ini,fim,act:false,adj:0,pr:{...base.pr},disc:base.disc,upd:Date.now(),
+   notes:'Tabela da semana '+wk+'/'+yr+' criada automaticamente a partir da semana '+base.wk+'/'+base.yr+'. Preços mantidos até aplicar um reajuste.'});
+  changed=true}
+ const act=DB.tables.find(t=>t.act);
+ if(act&&(act.wk!==wk||act.yr!==yr)){
+  const nova=DB.tables.find(t=>t.sup===act.sup&&t.wk===wk&&t.yr===yr);
+  if(nova){DB.tables.forEach(t=>t.act=t===nova);changed=true}}
+ if(changed)saveDB();
+})();
+const saveAuth=()=>{try{localStorage.setItem('cc_auth',JSON.stringify(AUTH))}catch(e){}};
+const sortedTables=()=>[...DB.tables].sort((a,b)=>b.yr-a.yr||b.wk-a.wk||b.upd-a.upd);
+const activeT=()=>DB.tables.find(t=>t.act)||null;
+const price=(t,s)=>t&&Number.isFinite(t.pr[s])?t.pr[s]:0;
+/* Preço exibido/cobrado: o da tabela ativa; sem tabela ativa, o de exemplo (Sil). */
+const priceFor=s=>{const t=activeT();return t?price(t,s):(P_SIL[SEC.findIndex(x=>x.s===s)]||0)};
+const rollPrice=(t,s)=>itemTotal({m:100,u:price(t,s),d:t?t.disc:0});
+const weekTitle=t=>`Semana ${t.wk}/${t.yr} (${t.ini} a ${t.fim})`;
+async function sha(p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return btoa(unescape(encodeURIComponent(p)))}}
+/* ===== viewmodel/CableViewModel.kt ===== */
+const TABS={VD:'Queda Tensão',POWER:'Potência & A',PRICES:'Preço Cabos',TABLES:'Tabelas Semanal',BUDGET:'Orçamento',SET:'Perfil/Conta'};
+const st={tab:'VD',authStep:'email',authEmail:'',vd:{dist:'30',sec:2.5,cur:'16',volt:'220',three:false},pw:{mode:'SIZ',w:'3500',v:'220',a:'16',pf:'1,0',three:false},
+ sel:2.5,meters:'100',items:[],client:'',proj:'',margin:0,disc:0,user:AUTH.on?AUTH:null};
+function uid(){return crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())}
+/* Total de um item: rolos fechados de 100 m com o desconto da tabela +
+   metros avulsos pelo preço cheio. Ex.: 250 m a R$ 4,55/m com 5% =
+   2 rolos (R$ 864,50) + 50 m (R$ 227,50) = R$ 1.092,00. */
+function itemTotal(i){
+  if(!i||![i.m,i.u,i.d].every(Number.isFinite)||i.m<0||i.u<0||i.d<0||i.d>100)return NaN;
+  const rolls=Math.floor(i.m/100),loose=i.m-rolls*100;
+  return rolls*100*i.u*(1-i.d/100)+loose*i.u;
+}
+const itemCu=i=>i.m/1000*bySec(i.s).w;
+/* Total do orçamento: desconto comercial sobre o subtotal e, depois,
+   margem sobre o valor já descontado. */
+const budgetTotal=(sub,disc,margin)=>sub*(1-disc/100)*(1+margin/100);
+const curPrice=()=>priceFor(st.sel);
+const curDisc=()=>{const t=activeT();return t?t.disc:5};
+const curM=()=>num(st.meters);
+function curTotal(){const m=curM();return m===null?NaN:itemTotal({m,u:curPrice(),d:curDisc()})}
+function snack(m){const e=document.getElementById('sn');e.textContent=m;e.className='on';clearTimeout(snack.t);snack.t=setTimeout(()=>e.className='',3600)}
+function setTab(tab){st.tab=tab;render();document.getElementById('main').scrollTop=0}
+function shareText(){const t=activeT(),it=st.items,sub=it.reduce((a,i)=>a+itemTotal(i),0),d=st.disc,mg=st.margin,tot=budgetTotal(sub,d,mg);
+ const tm=it.reduce((a,i)=>a+i.m,0),cu=it.reduce((a,i)=>a+itemCu(i),0),L='════════════════════════════\n';
+ let s="📋 *ORÇAMENTO DE CABOS ELÉTRICOS*\n"+L;
+ if(st.client.trim())s+=`👤 *Cliente:* ${st.client.trim()}\n`;if(st.proj.trim())s+=`📍 *Obra:* ${st.proj.trim()}\n`;
+ s+=`🏢 *Fornecedor:* ${t?t.sup:"Sil / Cobrecom"}\n📅 *Vigência:* ${t?weekTitle(t):"Semana Vigente"}\n${L}\n📦 *ITENS:*\n`;
+ it.forEach((i,n)=>{const r=Math.floor(i.m/100),l=i.m-r*100;const rs=r>0?(l>0?` (${r} rolo(s) de 100m + ${ds(l)}m avulsos)`:` (${r} rolo(s) de 100m)`):"";
+  s+=`${n+1}. *Cabo Flexível ${ds(i.s)} mm² - ${COLOR.name}*\n   • Metragem: ${ds(i.m)}m${rs}\n   • Unitário: ${brl(i.u)}/m\n   • Subtotal: *${brl(itemTotal(i))}*\n\n`});
+ s+=L+`📏 *Total de Cabos:* ${ds(tm)} metros\n⚖️ *Peso Estimado Cobre:* ${f(cu,2)} kg\n💵 *Subtotal:* ${brl(sub)}\n`;
+ if(d>0)s+=`🏷️ *Desconto (${ds(d)}%):* -${brl(sub*d/100)}\n`;if(mg>0)s+=`📈 *Margem (${ds(mg)}%):* +${brl(sub*(1-d/100)*mg/100)}\n`;
+ return s+`💰 *TOTAL: ${brl(tot)}*\n`+L+"ℹ️ *Normas:* NBR NM 247-3 / NBR 5410.\nGerado por Eletric Calculator"}
+/* ações (chamadas pelos handlers da UI) */
+const A={
+ /* O texto digitado é guardado como está: quem valida é errorsFor(), que
+    mostra o erro no campo em vez de apagar caracteres em silêncio. */
+ vd(k,v){st.vd[k]=v;
+  if(k!=='sec'){const d=st.vd,C=num(d.cur),D=num(d.dist),V=num(d.volt);
+   if(C!==null&&D!==null&&V!==null&&C>0&&D>0&&V>0){
+    const ok=SEC.find(x=>C<=x.a&&(d.three?Math.sqrt(3):2)*RHO*D*C/x.s/V*100<=4);
+    if(ok)st.vd.sec=ok.s}}
+  render()},
+ pw(k,v){st.pw[k]=v;k==='mode'||k==='three'?render():part()},
+ meters(v){st.meters=v;part()},
+ addM(d){const c=num(st.meters);
+  if(c===null)return snack('Informe a quantidade de metros antes de usar os botões + e −.');
+  st.meters=ds(Math.max(c+d,1));render()},
+ sel(s){st.sel=s;render()},
+ add(){const err=errorsFor().meters;
+  if(err){snack(err);const i=document.getElementById('mt');if(i)i.focus();return}
+  if(!(curPrice()>0))return snack('Esta bitola está sem preço na tabela ativa. Edite o preço em Tabelas antes de adicionar.');
+  const m=curM();
+  st.items.push({id:uid(),s:st.sel,m,u:curPrice(),d:curDisc()});
+  snack(`Adicionado: ${ds(m)} m de ${ds(st.sel)} mm²`);render()},
+ rm(id){st.items=st.items.filter(i=>i.id!==id);render()},
+ rmQuote(id){dlg("Excluir orçamento salvo?","O orçamento salvo será removido da sua conta. Essa ação não pode ser desfeita.","Excluir",()=>{
+   DB.quotes=(DB.quotes||[]).filter(q=>q.id!==id);saveDB();snack("Orçamento salvo excluído.");render()},true)},
+ save(){if(!st.items.length)return snack("O orçamento está vazio. Adicione itens primeiro.");const t=activeT();
+  if(!Array.isArray(DB.quotes))DB.quotes=[];
+  DB.quotes.unshift({id:uid(),client:st.client.trim()||"Cliente Geral",proj:st.proj.trim()||"Obra Residencial/Comercial",at:Date.now(),sup:t?t.sup:"Fornecedor Padrão",week:t?weekTitle(t):"Semana Vigente",items:st.items.map(i=>({...i})),disc:st.disc,margin:st.margin,notes:"Gerado por Eletric Calculator com tabela "+(t?t.sup:"Fornecedor Padrão")});saveDB();snack("Orçamento salvo na sua conta.");render()},
+ share(){if(!st.items.length)return snack("Adicione itens ao orçamento antes de compartilhar.");
+  const x=shareText();if(navigator.share)navigator.share({title:"Orçamento",text:x}).catch(()=>{});else window.open("https://wa.me/?text="+encodeURIComponent(x),"_blank","noopener")},
+ copy(){if(!st.items.length)return snack("Adicione itens ao orçamento antes de copiar.");
+  const x=shareText();(navigator.clipboard?navigator.clipboard.writeText(x):Promise.reject()).then(()=>snack("Texto copiado")).catch(()=>{const a=document.createElement('textarea');a.value=x;document.body.appendChild(a);a.select();try{document.execCommand('copy');snack("Texto copiado")}catch(e){snack("Não foi possível copiar automaticamente.")}a.remove()})},
+ clear(){dlg("Limpar Orçamento?","Deseja remover todos os cabos adicionados da lista? Os orçamentos já salvos não são apagados.","Limpar Tudo",()=>{st.items=[];render()},true)},
+ fix(s){st.vd.sec=s;render()},
+ toPrices(s,m){st.sel=s;if(m!=null&&num(m)!==null)st.meters=String(m);setTab('PRICES')},
+ toVd(c,s){if(Number.isFinite(c)&&c>0)st.vd.cur=ds(Math.round(c*10)/10);
+  st.vd.volt=num(st.pw.v)>0?st.pw.v:"220";st.vd.sec=s;setTab('VD')},
+ active(id){DB.tables.forEach(t=>t.act=t.id===id);saveDB();snack("Tabela ativa atualizada!");render()},
+ reset(){dlg("Restaurar Tabelas Padrão?","Isso restaura as tabelas de exemplo de Sil, Cobrecom e Prysmian, substituindo os preços editados nelas. Tabelas criadas por você e orçamentos salvos são mantidos.","Restaurar",()=>{DB.tables.forEach(t=>t.act=false);defaults().forEach(d=>{DB.tables=DB.tables.filter(t=>t.id!==d.id);DB.tables.push(d)});saveDB();snack("Tabelas padrão restauradas.");render()})},
+ edit(s){const t=activeT();if(!t)return snack('Nenhuma tabela ativa. Ative uma tabela para editar preços.');
+  form(`Editar Preço - Cabo ${ds(s)} mm²`,`<div class="sub" style="margin-bottom:12px">Fornecedor: ${esc(t.sup)}</div><label class="tf"><span>Preço por Metro (R$/m)</span><input id="d1" inputmode="decimal" value="${f(price(t,s),2)}"></label>`,"Salvar Preço",()=>{
+  const raw=document.getElementById('d1').value,err=fieldErr(raw,'o preço por metro',{gt:0,example:'4,55'});
+  if(err)return dlgErr(err);
+  const n=num(raw);t.pr[s]=n;t.upd=Date.now();saveDB();
+  snack(`Preço da seção ${ds(s)} mm² atualizado para ${brl(n)}/m`);render()})},
+ adjust(){const t=activeT();if(!t)return snack('Nenhuma tabela ativa. Ative uma tabela para reajustar.');
+  form("Reajuste Semanal do Cobre",`<div class="sub" style="color:var(--on);margin-bottom:14px">Aplique uma variação percentual sobre todos os preços da tabela semanal ativa com base na oscilação da cotação do cobre. Use valor negativo para redução (ex.: -1,8).</div><label class="tf"><span>Variação Percentual (%)</span><input id="d1" inputmode="decimal" value="2,5" placeholder="Ex.: 2,5 ou -1,8"></label><div class="sc" style="margin-top:8px">${[-2,-1,1.5,2.5,3.5].map(p=>`<button type="button" class="btn t" onclick="document.getElementById('d1').value='${ds(p)}'">${p>0?'+':''}${ds(p)}%</button>`).join('')}</div>`,"Aplicar Reajuste",()=>{
+  const raw=document.getElementById('d1').value;
+  const err=fieldErr(raw,'a variação percentual',{example:'2,5 ou -1,8'});
+  if(err)return dlgErr(err);
+  const p=num(raw);
+  if(p<=-100)return dlgErr('A variação deve ser maior que -100%, senão os preços ficariam zerados ou negativos.');
+  const k=1+p/100;
+  for(const s in t.pr)t.pr[s]=fl2(t.pr[s]*k);
+  t.adj=p;t.upd=Date.now();saveDB();
+  snack(`Reajuste semanal de ${p>=0?'+':''}${ds(p)}% aplicado em todas as bitolas!`);render()})},
+ newWeek(){const t=activeT(),I=(id,l,v,mode='text')=>`<label class="tf" style="flex:1"><span>${l}</span><input id="${id}" inputmode="${mode}" value="${esc(v)}"></label>`;
+  const fmtD=d=>d.toLocaleDateString('pt-BR'),hoje=new Date(),fim=new Date(Date.now()+6*86400000);
+  form("Nova Tabela Semanal",`<div class="sub" style="color:var(--on);margin-bottom:10px">Crie uma nova tabela para a próxima semana mantendo o histórico da anterior. Os preços partem da tabela ativa, com o reajuste informado.</div>${I('n1','Nome do Fornecedor',t?t.sup:"Sil Fios e Cabos")}<div class="row" style="margin-top:14px">${I('n2','Semana nº',String(Math.min((t?t.wk:43)+1,53)),'numeric')}${I('n3','Ano',String(t?t.yr:hoje.getFullYear()),'numeric')}</div><div class="row" style="margin-top:14px">${I('n4','Início (dd/mm/aaaa)',fmtD(hoje))}${I('n5','Término (dd/mm/aaaa)',fmtD(fim))}</div><div style="margin-top:14px">${I('n6','Reajuste Cobre s/ Anterior (%)',"0",'decimal')}</div>`,"Criar Tabela",()=>{
+  const g=i=>document.getElementById(i).value.trim(),sup=g('n1');
+  const w=num(g('n2')),y=num(g('n3')),adj=num(g('n6'));
+  const dataOk=s=>/^\d{2}\/\d{2}\/\d{4}$/.test(s)&&!isNaN(new Date(+s.slice(6),+s.slice(3,5)-1,+s.slice(0,2)));
+  if(!sup)return dlgErr('Informe o nome do fornecedor.');
+  if(w===null||!Number.isInteger(w)||w<1||w>53)return dlgErr('A semana deve ser um número inteiro de 1 a 53.');
+  if(y===null||!Number.isInteger(y)||y<2000||y>2100)return dlgErr('Informe um ano válido, como 2026.');
+  if(!dataOk(g('n4'))||!dataOk(g('n5')))return dlgErr('Informe as datas de início e término no formato dd/mm/aaaa.');
+  if(adj===null)return dlgErr('O reajuste deve ser um número válido, como 0 ou 2,5.');
+  if(adj<=-100)return dlgErr('O reajuste deve ser maior que -100%, senão os preços ficariam zerados ou negativos.');
+  const k=1+adj/100,base=t?t.pr:pm(P_SIL),pr={};
+  for(const s in base)pr[s]=fl2(base[s]*k);
+  const slug=sup.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'fornecedor';
+  const id=`table_${slug}_w${w}_${y}`;
+  DB.tables.forEach(x=>x.act=false);DB.tables=DB.tables.filter(x=>x.id!==id);
+  DB.tables.push({id,sup,wk:w,yr:y,ini:g('n4'),fim:g('n5'),act:true,adj,pr,disc:t?t.disc:5,upd:Date.now(),notes:`Tabela da Semana ${w}/${y} atualizada pelo usuário`});
+  saveDB();snack(`Nova tabela da Semana ${w} criada e definida como ativa!`);render()})},
+ async login(){const em=document.getElementById('em'),pw=document.getElementById('pw');
+  const e=em.value.trim(),p=pw.value;
+  const setErr=(inp,id,msg)=>{inp.setAttribute('aria-invalid',msg?'true':'false');
+    const el=document.getElementById(id);if(el)el.textContent=msg;return !!msg};
+  let bad=setErr(em,'err-email',/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)?'':'Insira um endereço de e-mail válido, como nome@exemplo.com.');
+  bad=setErr(pw,'err-pass',p.length>=6?'':'A senha deve ter no mínimo 6 caracteres.')||bad;
+  if(bad)return;
+  if(FIREBASE_CONFIG){try{const fb=await cloudInit();
+     try{await fb.authMod.signInWithEmailAndPassword(fb.auth,e,p)}
+     catch(err){if(err&&/user-not-found|invalid-credential/.test(err.code||''))
+       await fb.authMod.createUserWithEmailAndPassword(fb.auth,e,p);else throw err}
+     snack("Sessão iniciada.");return}
+    catch(err){setErr(pw,'err-pass','Não foi possível entrar. Confira e-mail e senha.');return}}
+  const h=await sha(p);
+  if(!AUTH.hash)AUTH.hash=h;
+  else if(AUTH.hash!==h){setErr(pw,'err-pass','Senha incorreta.');return}
+  const nm=e.split('@')[0];
+  Object.assign(AUTH,{on:true,email:e,name:nm.charAt(0).toUpperCase()+nm.slice(1),prov:"EMAIL"});
+  saveAuth();st.user=AUTH;snack("Sessão iniciada.");render()},
+ async google(){
+  if(FIREBASE_CONFIG){try{const fb=await cloudInit();
+    await fb.authMod.signInWithPopup(fb.auth,new fb.authMod.GoogleAuthProvider());
+    snack("Conectado com o Google.");return}catch(e){snack("Não foi possível conectar com o Google. Tente de novo.");return}}
+  Object.assign(AUTH,{on:true,email:"viniciuscp147@gmail.com",name:"Vinicius",prov:"GOOGLE"});saveAuth();st.user=AUTH;snack("Conectado.");render()},
+ async logout(){if(FIREBASE_CONFIG&&FB){try{await FB.authMod.signOut(FB.auth)}catch(e){}}
+  AUTH.on=false;delete AUTH.email;delete AUTH.name;delete AUTH.prov;delete AUTH.uid;saveAuth();st.user=null;snack("Desconectado.");render()},
+ async emailNext(){
+  const em=document.getElementById('em'),e=(em.value||'').trim().toLowerCase();
+  const err=document.getElementById('err-email');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){em.setAttribute('aria-invalid','true');if(err)err.textContent='Insira um endereço de e-mail válido, como nome@exemplo.com.';return}
+  st.authEmail=e;
+  if(FIREBASE_CONFIG){try{const fb=await cloudInit();
+    const methods=await fb.authMod.fetchSignInMethodsForEmail(fb.auth,e);
+    if(methods.includes('password'))st.authStep='pass';
+    else if(methods.includes('google.com')){if(err)err.textContent='Este e-mail já tem conta pelo Google. Use o botão "Continuar com o Google".';return}
+    else st.authStep='create';
+   }catch(x){st.authStep='create'}}
+  else st.authStep=(AUTH.email===e&&AUTH.hash)?'pass':'create';
+  render()},
+ authBack(){st.authStep='email';render()},
+ async forgot(){
+  const e=st.authEmail;
+  if(FIREBASE_CONFIG){try{const fb=await cloudInit();
+     await fb.authMod.sendPasswordResetEmail(fb.auth,e);
+     snack("Enviamos um e-mail para "+e+" com o link para criar uma nova senha.");return}
+    catch(x){snack("Não foi possível enviar o e-mail. Confira o endereço e tente de novo.");return}}
+  snack("Enviamos um e-mail para "+e+" com o link para criar uma nova senha.")},
+ async passLogin(){
+  const pw=document.getElementById('pw'),p=pw.value,err=document.getElementById('err-pass'),e=st.authEmail;
+  if(p.length<6){pw.setAttribute('aria-invalid','true');if(err)err.textContent='A senha deve ter no mínimo 6 caracteres.';return}
+  if(FIREBASE_CONFIG){try{const fb=await cloudInit();
+     await fb.authMod.signInWithEmailAndPassword(fb.auth,e,p);snack("Sessão iniciada.");return}
+    catch(x){pw.setAttribute('aria-invalid','true');if(err)err.textContent='Senha incorreta. Tente de novo.';return}}
+  const h=await sha(p);
+  if(AUTH.hash&&AUTH.hash!==h){pw.setAttribute('aria-invalid','true');if(err)err.textContent='Senha incorreta.';return}
+  AUTH.hash=h;const nm=e.split('@')[0];
+  Object.assign(AUTH,{on:true,email:e,name:nm.charAt(0).toUpperCase()+nm.slice(1),prov:"EMAIL"});
+  saveAuth();st.user=AUTH;snack("Sessão iniciada.");render()},
+ async createAccount(){
+  const pw=document.getElementById('pw'),pw2=document.getElementById('pw2'),p=pw.value,err=document.getElementById('err-pass'),e=st.authEmail;
+  if(p.length<6){pw.setAttribute('aria-invalid','true');if(err)err.textContent='Crie uma senha com no mínimo 6 caracteres.';return}
+  if(p!==pw2.value){pw2.setAttribute('aria-invalid','true');const e2=document.getElementById('err-pass2');if(e2)e2.textContent='As senhas não são iguais. Confira e tente de novo.';return}
+  if(FIREBASE_CONFIG){try{const fb=await cloudInit();
+     await fb.authMod.createUserWithEmailAndPassword(fb.auth,e,p);snack("Conta criada. Sessão iniciada.");return}
+    catch(x){if(x&&/email-already-in-use/.test(x.code||'')){st.authStep='pass';render();
+       snack("Este e-mail já tem conta. Insira sua senha para entrar.");return}
+     if(err)err.textContent='Não foi possível criar a conta. Tente de novo.';return}}
+  AUTH.hash=await sha(p);const nm=e.split('@')[0];
+  Object.assign(AUTH,{on:true,email:e,name:nm.charAt(0).toUpperCase()+nm.slice(1),prov:"EMAIL"});
+  saveAuth();st.user=AUTH;snack("Conta criada. Sessão iniciada.");render()},
+ pwv(btn){const i=document.getElementById('pw');const show=i.type==='password';
+  i.type=show?'text':'password';if(btn)btn.setAttribute('aria-pressed',String(show))}
+};
+/* ===== diálogos ===== */
+/* Mostra o erro dentro do diálogo e mantém ele aberto (retorna false). */
+function dlgErr(msg){const e=document.getElementById('dlgErr');if(e)e.textContent=msg;return false}
+function form(title,body,ok,fn,danger){
+  const o=document.createElement('div');o.className='ov';
+  const prev=document.activeElement;
+  o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <h3 id="dlgTitle">${title}</h3>${body}
+    <p class="ferr" id="dlgErr" role="alert"></p>
+    <div class="act"><button type="button" data-c>Cancelar</button>
+    <button type="button" class="ok${danger?' danger':''}" data-o>${ok}</button></div></div>`;
+  const close=()=>{o.remove();if(prev&&prev.focus)prev.focus()};
+  o.onclick=e=>{
+    if(e.target===o||e.target.hasAttribute('data-c'))close();
+    else if(e.target.hasAttribute('data-o')){if(fn()!==false)close()}
+  };
+  o.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();if(fn()!==false)close()}};
+  document.body.appendChild(o);
+  const first=o.querySelector('input')||o.querySelector('[data-o]');
+  if(first)first.focus();
+}
+function dlg(t,m,ok,fn,danger){form(t,`<div>${m}</div>`,ok,fn,danger)}
+/* ===== ui/components/CableVisual.kt ===== */
+function cableSvg(s){const sc=s<=1?.45:s<=2.5?.55:s<=6?.68:s<=16?.8:s<=50?.9:1,R=38*sc,cr=R*.58,sr=cr/3.4,n=s>=10?12:7,rr=cr-sr-1;
+ const u='g'+(++cableSvg.n);
+ let o=`<svg viewBox="0 0 80 80" width="80" height="80" aria-hidden="true" focusable="false"><defs><radialGradient id="${u}a"><stop offset="0" stop-color="${COLOR.c}"/><stop offset=".5" stop-color="${COLOR.c}" stop-opacity=".85"/><stop offset="1" stop-color="#0F172A" stop-opacity=".4"/></radialGradient><radialGradient id="${u}b" cx=".4" cy=".4"><stop offset="0" stop-color="#F59E0B"/><stop offset=".5" stop-color="#D97706"/><stop offset="1" stop-color="#B45309"/></radialGradient><radialGradient id="${u}c" cx=".4" cy=".4"><stop offset="0" stop-color="#FEF3C7"/><stop offset=".5" stop-color="#F59E0B"/><stop offset="1" stop-color="#B45309"/></radialGradient></defs>
+<circle cx="40" cy="40" r="${R}" fill="url(#${u}a)" stroke="#fff" stroke-opacity=".3" stroke-width="1.5"/><circle cx="40" cy="40" r="${cr+2}" fill="#000" opacity=".35"/><circle cx="40" cy="40" r="${cr}" fill="url(#${u}b)"/><circle cx="40" cy="40" r="${sr}" fill="#FDE68A" stroke="#78350F" stroke-width=".8"/>`;
+ for(let i=0;i<n;i++){const a=2*Math.PI*i/n;o+=`<circle cx="${40+rr*Math.cos(a)}" cy="${40+rr*Math.sin(a)}" r="${sr}" fill="url(#${u}c)" stroke="#78350F" stroke-opacity=".8" stroke-width=".7"/>`}return o+'</svg>'}
+cableSvg.n=0;
+const visual=()=>`<div class="cv"><div class="ci2">${cableSvg(st.sel)}</div><div style="flex:1"><h3>Cabo Flexível ${ds(st.sel)} mm²</h3><div class="sub" style="margin:4px 0 0">Condutor de Cobre Eletrolítico (PVC 70°C)</div><div class="pri" style="font-size:11.5px;font-weight:650">Tensão 750 V / 1 kV • NBR NM 247-3 • Cobre Cl. 5</div></div></div>`;
+/* ===== ui/screens ===== */
+const I={bolt:'M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66L13 3h1l-1 7h3.5c.49 0 .56.33.47.51C12.93 17.57 11 21 11 21z',down:'M16 18l2.29-2.29-4.88-4.88-4 4L2 7.41 3.41 6l6 6 4-4 6.3 6.29L22 12v6z',calc:'M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2zM8 18H6v-2h2zm0-4H6v-2h2zm0-4H6V8h2zm5 8h-2v-2h2zm0-4h-2v-2h2zm0-4h-2V8h2zm5 8h-2v-6h2zm0-8h-2V8h2z',cart:'M7 18a2 2 0 100 4 2 2 0 000-4zM1 2v2h2l3.6 7.6-1.4 2.4c-.1.3-.2.6-.2 1a2 2 0 002 2h12v-2H7.4l.9-1.7h7.5c.8 0 1.4-.4 1.7-1l3.6-6.5c.1-.2.1-.3.1-.5 0-.6-.4-1-1-1H5.2l-.9-2zm16 16a2 2 0 100 4 2 2 0 000-4z',acc:'M12 2a10 10 0 100 20 10 10 0 000-20zm0 3a3 3 0 110 6 3 3 0 010-6zm0 14.2c-2.5 0-4.7-1.3-6-3.2 0-2 4-3.1 6-3.1s6 1.1 6 3.1c-1.3 1.9-3.5 3.2-6 3.2z',arr:'M12 4l-1.4 1.4 5.6 5.6H4v2h12.2l-5.6 5.6L12 20l8-8z',chk:'M12 2a10 10 0 100 20 10 10 0 000-20zm-2 15l-5-5 1.4-1.4L10 14.2l7.6-7.6L19 8z',warn:'M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z',info:'M12 2a10 10 0 100 20 10 10 0 000-20zm1 15h-2v-6h2zm0-8h-2V7h2z',up:'M16 6l2.3 2.3-4.9 4.9-4-4L2 16.6 3.4 18l6-6 4 4 6.3-6.3L22 12V6z',edit:'M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75z',add:'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z',tune:'M3 17v2h6v-2zM3 5v2h10V5zm10 16v-2h8v-2h-8v-2h-2v6zM7 9v2H3v2h4v2h2V9zm14 4v-2H11v2zm-6-4h2V7h4V5h-4V3h-2z',rst:'M12 5V1L7 6l5 5V7a6 6 0 11-6 6H4a8 8 0 108-8z',del:'M6 19a2 2 0 002 2h8a2 2 0 002-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z',bm:'M17 3H7a2 2 0 00-2 2v16l7-3 7 3V5a2 2 0 00-2-2z',shr:'M18 16.1c-.8 0-1.5.3-2 .8l-7.1-4.2a3 3 0 000-1.4l7-4.1A3 3 0 1015 5c0 .2 0 .5.1.7L8 9.8a3 3 0 100 4.4l7.1 4.2c0 .2-.1.4-.1.6a3 3 0 103-2.9z',cp:'M16 1H4a2 2 0 00-2 2v14h2V3h12zm3 4H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11z',sec:'M12 1L3 5v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V5z',out:'M10.1 15.6L11.5 17l5-5-5-5-1.4 1.4 2.6 2.6H3v2h9.7zM19 3H5a2 2 0 00-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2z'};
+const ic=(n,sz)=>`<svg viewBox="0 0 24 24" ${sz?`width="${sz}" height="${sz}" `:''}fill="currentColor" aria-hidden="true" focusable="false" style="fill:currentColor;flex:none"><path d="${I[n]}"/></svg>`;
+/* Campo com rótulo ligado ao input e espaço para a mensagem de erro do campo. */
+const TF=(l,id,v,on,extra='',field='',mode='decimal')=>{
+  const fid=id||(field?'f-'+field:'');
+  return `<label class="tf" ${fid?`for="${fid}"`:''}><span>${l}</span><input ${fid?`id="${fid}" `:''}inputmode="${mode}" value="${esc(v)}" oninput="${on}" ${field?`data-field="${field}" aria-invalid="false" aria-describedby="err-${field}"`:''} ${extra}>${field?`<small class="ferr" id="err-${field}"></small>`:''}</label>`;
+};
+const amps=["10","16","20","25","32","40","50","63","70","100"];
+const ampRow=fn=>`<div class="sc">${amps.map(a=>`<button type="button" class="btn t" onclick="${fn(a)}">${a} A</button>`).join('')}</div>`;
+const kv=(a,b,x='')=>`<div class="kv"><span>${a}</span><b ${x}>${b}</b></div>`;
+/* --- VoltageDropScreen --- */
+function vdScreen(){const v=st.vd,C=num(v.cur),info=bySec(v.sec),bad=C!==null&&C>info.a;
+ const form=`<h1>Cálculo de Queda de Tensão</h1><div class="sub">Dimensionamento por perda máxima admissível e verificação de corrente (NBR 5410)</div><div class="sp16"></div>
+ <div class="g" role="group" aria-label="Tipo de sistema"><button type="button" class="ci ${!v.three?'on':''}" aria-pressed="${!v.three}" onclick="A.vd('three',false)"><b>Monofásico / Bifásico</b><small>2 condutores (k = 2)</small></button><button type="button" class="ci ${v.three?'on':''}" aria-pressed="${v.three}" onclick="A.vd('three',true)"><b>Trifásico Equilibrado</b><small>3/4 condutores (k = √3)</small></button></div><div class="sp16"></div>
+ <div class="g">${TF("Distância (m)",'',v.dist,"A.vd('dist',this.value)",'','dist')}${TF("Corrente (A)",'cur',v.cur,"A.vd('cur',this.value)",'','cur')}</div>
+ <div class="sp8"></div><div class="lbl">Atalhos rápidos de Corrente (A):</div><div style="height:4px"></div>${ampRow(a=>`A.vd('cur','${a}');render()`)}
+ <div class="sp8"></div>${TF("Tensão Nominal da Rede (V)",'',v.volt,"A.vd('volt',this.value)",'','volt')}<div class="sp8"></div>${vdVoltBtns()}
+ <div class="sp16"></div><div class="row"><h4>Seção do Cabo (mm²):</h4><span class="b" style="font-size:12.5px;color:${bad?'var(--er)':'var(--pr)'}">${ds(v.sec)} mm² (máx. ${ds(info.a)} A)</span></div>
+ ${bad?`<div class="note" style="margin-top:6px;padding:8px 10px;font-weight:750;font-size:12px">Cabo de ${ds(v.sec)} mm² NÃO está de acordo com ${f(C,1)} A (suporta máx. ${ds(info.a)} A)</div>`:''}
+ <div class="sc" style="margin-top:6px" role="group" aria-label="Seção do cabo em milímetros quadrados">${SEC.map(x=>{const u=C!==null&&C>x.a;const D=num(v.dist),V=num(v.volt);const pct=(C!==null&&D!==null&&V!==null&&D>0&&V>0)?(v.three?Math.sqrt(3):2)*RHO*D*C/x.s/V*100:null;const w=!u&&pct!==null&&pct>4;return`<button type="button" class="chip ${x.s===v.sec?'on':''} ${u?'bad':w?'warn':''}" aria-pressed="${x.s===v.sec}" ${u?`aria-label="${x.label}, não aguenta esta corrente"`:w?`aria-label="${x.label}, aguenta a corrente, mas a queda passa de 4 por cento"`:''} onclick="A.vd('sec',${x.s})">${u?x.label+' (!)':x.label}</button>`}).join('')}</div>`;
+ return{form,res:vdRes}}
+function vdVoltBtns(){return`<div class="g">${["127","220","380","440"].map(x=>`<button type="button" class="btn t f" aria-pressed="${st.vd.volt===x}" onclick="A.vd('volt','${x}');render()">${x} V</button>`).join('')}</div>`}
+function vdRes(){const e=errorsFor();if(hasErr(e))return errCard(e);
+ const v=st.vd,r=vdCalc(num(v.dist),v.sec,num(v.cur),num(v.volt),v.three),[title,ok,col]=VDST[r.st];
+ return`<div class="card" id="vdc"><div class="row" style="flex-wrap:wrap"><span class="bdg" style="background:color-mix(in srgb,${col} 14%,transparent);color:${col}">${ic(ok?'chk':'warn',16)}${title}</span><span class="sub" style="font-size:11.5px">Referência: queda de até 4%</span></div>
+ ${r.over?`<div class="haz"><div class="row" style="justify-content:flex-start;margin:0;font-size:14.5px">${ic('warn',24)}<b>CABO NÃO ESTÁ DE ACORDO COM A CORRENTE!</b></div><div style="font-weight:600;font-size:12.5px;margin-top:8px;line-height:1.55">${r.msg}</div><div class="row"><span>Capacidade máxima do cabo (${ds(v.sec)} mm²):</span><b>${ds(r.maxA)} A (NBR 5410)</b></div>${r.exceeds?'':`<div class="row"><span>Bitola mínima obrigatória:</span><b style="font-weight:900">${ds(r.minCur)} mm²</b></div><div class="sp8"></div><button type="button" class="btn d" onclick="A.fix(${r.minCur})">Mudar para a bitola segura (${ds(r.minCur)} mm²)</button>`}</div>`:''}
+ <div class="sp12"></div><div class="row rowb" style="flex-wrap:wrap"><div><div class="sub">Perda de Tensão</div><div class="big" style="color:${col}">${f(r.pct,2)}%</div></div><div style="text-align:right"><div class="sub">Queda em Volts (ΔV)</div><div style="font-size:clamp(22px,7vw,28px);font-weight:800;line-height:1.2">${f(r.dV,2)} V</div></div></div>
+ <div class="sp12"></div><div class="prg" role="progressbar" aria-label="Queda de tensão em relação ao limite de referência" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${Math.min(r.pct,10).toFixed(2)}" aria-valuetext="${f(r.pct,2)} por cento"><i style="width:${Math.min(Math.max(r.pct/10,0),1)*100}%;background:${col}"></i></div><hr>
+ <div class="kv" style="margin:0"><span>Tensão restante na carga:</span><b>${f(r.fin,2)} V</b></div>${kv("Potência dissipada no cabo:",f(r.loss,1)+" W")}
+ ${r.fin<0?`<div class="note">${ic('warn',18)}<span>A queda calculada é maior que a própria tensão da rede: esse circuito não funciona assim. Aumente a bitola ou reduza distância/corrente.</span></div>`:''}
+ ${r.st==='BAD'&&!r.over?(r.sugOk
+   ?`<div class="note">${ic('info',18)}<span>Recomendação: aumente para no mínimo ${ds(r.sug)} mm² para manter a queda abaixo de 4%.</span></div>`
+   :`<div class="note">${ic('warn',18)}<span>Nem a maior bitola desta tabela (120 mm²) mantém a queda abaixo de 4% nessas condições. É preciso rever o projeto (distância, tensão ou condutores em paralelo).</span></div>`):''}</div>
+ <div class="sp16"></div><button type="button" class="btn" onclick="A.toPrices(${v.sec},'${esc(v.dist)}')">Ver preço desta bitola (${ds(v.sec)} mm²) ${ic('arr',16)}</button>`}
+/* --- PowerOhmScreen --- */
+function pwScreen(){const p=st.pw,M=[['SIZ','Ampères ➔ Cabo'],['I','Ampères (I)'],['P','Potência (W)'],['V','Tensão (V)']];
+ const tg=p.mode!=='SIZ'?`<div class="card sm" style="padding:10px 14px;margin:14px 0"><div class="row"><div><div class="b" style="font-size:14px">${p.three?"Sistema Trifásico (√3 ≈ 1,732)":"Sistema Monofásico / Bifásico"}</div><div class="sub" style="font-size:12px">${p.three?"Fórmula com fator trifásico raiz de 3":"Fórmula direta para 1 ou 2 fases"}</div></div><label class="sw"><input type="checkbox" ${p.three?'checked':''} aria-label="Sistema trifásico" onchange="A.pw('three',this.checked)"><i></i></label></div></div>`:'<div class="sp12"></div>';
+ const Q=(arr,k,sfx)=>`<div class="sp8"></div><div class="g">${arr.map(a=>`<button type="button" class="btn t f" onclick="A.pw('${k}','${a}');render()">${f(+a,0)} ${sfx}</button>`).join('')}</div><div class="sp12"></div>`;
+ const FP=TF("Fator de Potência (cos φ / FP)",'',p.pf,"A.pw('pf',this.value)",'placeholder="1 para resistivo, 0,92 para motores"','pf');
+ const inp={SIZ:`<div class="sub" style="font-size:12.5px">Digite a corrente em Ampères (A) do circuito ou disjuntor para descobrir a bitola mínima exigida pela NBR 5410 (Método B1 - condutores embutidos em alvenaria):</div><div class="sp12"></div>${TF("Corrente em Ampères (A)",'',p.a,"A.pw('a',this.value)",'placeholder="Ex.: 25, 32 ou 40"','a')}<div class="sp8"></div><div class="lbl">Atalhos rápidos de Correntes / Disjuntores Comuns:</div><div style="height:6px"></div>${ampRow(a=>`A.pw('a','${a}');render()`)}`,
+  I:TF("Potência em Watts (W)",'',p.w,"A.pw('w',this.value)",'placeholder="Ex.: 5500 ou 7500"','w')+Q(["1200","3500","5500","7500"],'w','W')+TF("Tensão da Rede (V)",'',p.v,"A.pw('v',this.value)",'','v')+Q(["110","127","220","380"],'v','V')+FP,
+  P:TF("Tensão da Rede (V)",'',p.v,"A.pw('v',this.value)",'','v')+'<div class="sp12"></div>'+TF("Corrente em Ampères (A)",'',p.a,"A.pw('a',this.value)",'','a')+Q(["10","16","20","32","40"],'a','A')+FP,
+  V:TF("Potência em Watts (W)",'',p.w,"A.pw('w',this.value)",'','w')+'<div class="sp12"></div>'+TF("Corrente em Ampères (A)",'',p.a,"A.pw('a',this.value)",'','a')+'<div class="sp12"></div>'+FP}[p.mode];
+ return{form:`<h1>Cálculos de Proporção</h1><div class="sub">Lei de Ohm, Potência Elétrica e Dimensionamento de Cabo por Corrente</div><div class="sp16"></div><div class="tabs" role="group" aria-label="Tipo de cálculo">${M.map(([k,l])=>`<button type="button" class="${p.mode===k?'on':''}" aria-pressed="${p.mode===k}" onclick="A.pw('mode','${k}')">${l}</button>`).join('')}</div><div style="height:14px"></div>${tg}${inp}`,res:pwRes}}
+function pwRes(){const e=errorsFor();if(hasErr(e))return errCard(e);
+ const p=st.pw,last=SEC[SEC.length-1];
+ if(p.mode==='SIZ'){const a=num(p.a),c=minCable(a),exceeds=a>last.a;
+  return`<div class="card"><span class="bdg pri" style="background:color-mix(in srgb,var(--pr) 12%,transparent)">${ic('chk',16)}DIMENSIONAMENTO NBR 5410</span><div class="sp12"></div><div class="sub" style="font-size:14px">Bitola Mínima Obrigatória:</div><div class="pri big" style="font-size:clamp(34px,10vw,45px)">${c.label}</div><div class="sub">Para corrente informada de ${f(a,1)} A</div>
+  ${exceeds?`<div class="note">${ic('warn',18)}<span>Atenção: ${f(a,1)} A passa da maior bitola desta tabela (${last.label}, máx. ${ds(last.a)} A). O cabo acima NÃO basta: é preciso um projeto específico, com condutores em paralelo ou barramento.</span></div>`:''}<hr>
+  <div style="background:var(--sv);border-radius:10px;padding:12px">${kv("Capacidade Máx. de Condução:",`${ds(c.a)} A (Método B1)`).replace('margin-top:7px','margin-top:0')}${kv("Disjuntor Recomendado:",`<span class="pri">${c.b} A (Curva C)</span>`)}${kv("Peso estimado cobre:",`~${ds(c.w)} kg/km`)}<hr style="margin:8px 0"><div class="sub" style="font-weight:500">• Aplicação típica: ${c.t}</div></div>
+  <div class="sp16"></div><button type="button" class="btn" onclick="A.toVd(${a},${c.s})">Testar Queda de Tensão com este Cabo ${ic('arr',16)}</button><div class="sp8"></div><button type="button" class="btn t" style="width:100%;border-radius:10px;min-height:44px;font-size:14px" onclick="A.toPrices(${c.s})">Ver Preço e Tabela desta Bitola (${c.label})</button></div>`}
+ const r=powCalc(p.mode,num(p.w),num(p.v),num(p.a),num(p.pf),p.three);
+ if(r.err)return errCard({calc:r.err});
+ const T={I:"Corrente Resultante (I)",P:"Potência Resultante (P)",V:"Tensão Resultante (V)"}[p.mode];let extra='';
+ if(p.mode==='I'){const c=minCable(r.val),exceeds=r.val>last.a;
+  extra=`<div class="sp8"></div><div style="background:var(--pc);color:var(--onpc);border-radius:10px;padding:11px 12px"><div style="font-weight:700;font-size:12.5px">Dimensionamento Recomendado (NBR 5410):</div><div style="font-size:12.5px;margin-top:3px">• Cabo sugerido: ${c.label} (suporta até ${ds(c.a)} A)<br>• Disjuntor sugerido: ${c.b} A (Curva C)</div>
+  ${exceeds?`<div style="font-size:12.5px;font-weight:700;margin-top:6px">Atenção: a corrente passa da maior bitola desta tabela (${last.label}). É preciso um projeto específico.</div>`:''}</div><div class="sp12"></div><button type="button" class="btn" style="min-height:auto;padding:12px" onclick="A.toVd(${r.val},${c.s})">Calcular Queda de Tensão para esta Corrente ${ic('arr',16)}</button>`}
+ return`<div class="card"><div class="sub" style="font-size:14px">${T}</div><div class="pri big" style="margin-top:4px">${r.txt}</div><hr><div class="row" style="font-size:12.5px;flex-wrap:wrap"><span>Fórmula Utilizada:</span><b>${r.form}</b></div>${extra}</div>`}
+/* --- CalculatorScreen --- */
+function prScreen(){const t=activeT(),n=st.items.length,invalid=hasErr(errorsFor());
+ const banner=`<button type="button" class="card banner" onclick="setTab('TABLES')" aria-label="Alterar tabela de preços do fornecedor"><span style="flex:1;min-width:0"><span class="row" style="justify-content:flex-start"><span class="pri">${ic('rst',18)}</span><h3>${t?esc(t.sup):"Preços de exemplo (Sil)"}</h3></span><span style="display:block;font-size:12px;opacity:.85">${t?weekTitle(t):"Nenhuma tabela ativa — toque para ativar ou restaurar"}</span></span><span style="background:var(--pr);color:var(--onpr);border-radius:20px;padding:6px 10px;font-size:11px;font-weight:700;flex:none">Alterar Tabela</span></button>`;
+ const gauge=`<div class="row" style="flex-wrap:wrap"><h3>1. Seção do Cabo (Bitola)</h3><span class="pri" style="font-size:12px">Padrão NBR NM 247-3</span></div><div class="sp8"></div><div class="sc" style="gap:8px" role="group" aria-label="Seção do cabo">${SEC.map(x=>`<button type="button" class="chip gg ${x.s===st.sel?'on':''}" aria-pressed="${x.s===st.sel}" onclick="A.sel(${x.s})"><span style="font-size:16px">${x.label}</span><small>${brl(priceFor(x.s))}/m</small></button>`).join('')}</div>`;
+ const len=`<h3>2. Quantidade em Metros</h3><div class="sp8"></div><div class="row"><div style="flex:1;min-width:0">${TF("Metros (m)",'mt',st.meters,"A.meters(this.value)",'','meters')}</div><button type="button" class="btn ic" onclick="A.addM(-10)" aria-label="Diminuir 10 metros">−</button><button type="button" class="btn ic" onclick="A.addM(10)" aria-label="Aumentar 10 metros">+</button></div><div class="sp8"></div><div class="g">${[50,100,200,500].map(q=>`<button type="button" class="btn t f" aria-pressed="${num(st.meters)===q}" onclick="st.meters='${q}';render()">${q===100?'1 Rolo (100m)':q+'m'}</button>`).join('')}</div>`;
+ const bud=n?`<div class="sp12"></div><button type="button" class="btn o" onclick="setTab('BUDGET')">Ver Orçamento Completo (${n} ${n===1?'item':'itens'}) ${ic('arr',16)}</button>`:'';
+ return{form:`${banner}<div class="sp16"></div><div class="mo">${visual()}<div class="sp16"></div></div>${gauge}<div class="sp16"></div>${len}`,res:()=>`<div class="wo">${visual()}<div class="sp16"></div></div>${prRes()}<div class="sp16"></div><button type="button" class="btn" style="min-height:52px;font-size:16px" ${invalid?'disabled aria-disabled="true"':''} onclick="A.add()">${ic('cart',22)}Adicionar ao Orçamento</button>${bud}`}}
+function prRes(){const e=errorsFor();if(hasErr(e))return errCard(e);
+ const m=curM(),u=curPrice(),d=curDisc(),r=Math.floor(m/100),l=m-r*100,i=bySec(st.sel);
+ const econ=r>0?r*100*u*d/100:0;
+ return`<div class="card"><div class="row" style="align-items:flex-start;flex-wrap:wrap"><div><div class="sub" style="font-size:14px">Valor Total Estimado</div><div class="pri" style="font-size:clamp(24px,7vw,30px);font-weight:800;line-height:1.2">${brl(curTotal())}</div></div><span style="background:var(--sc);color:var(--onsc);border-radius:8px;padding:4px 8px;font-weight:700;font-size:12px">${brl(u)}/m</span></div><hr>
+ <div class="kv" style="margin:0"><span>Composição:</span><b>${r>0&&l>0?`${r} rolo(s) de 100m + ${ds(l)}m avulsos`:r>0?`${r} rolo(s) de 100m fechado(s)`:`${ds(m)}m de corte avulso`}</b></div>
+ ${r>0?kv(`Desconto dos rolos (${ds(d)}%):`,`−${brl(econ)}`):''}
+ ${kv("Capacidade de Corrente (NBR 5410):",`${ds(i.a)} A`)}${kv("Disjuntor Recomendado:",`<span class="pri">Disjuntor ${i.b} A (Curva C)</span>`)}${kv("Peso Estimado de Cobre:",f(m/1000*i.w,2)+" kg")}
+ <div class="sub" style="margin-top:8px">Aplicação típica: ${i.t}</div></div>`}
+/* --- SupplierTablesScreen --- */
+function tbScreen(){const t=activeT(),adj=t?t.adj:0,up=adj>=0;
+ const head=`<div class="pg"><h1>Tabelas de Preços Semanais</h1><div class="sub">Atualize os preços por semana ou aplique variação da cotação do cobre. Confira sempre a vigência: os preços iniciais são de exemplo.</div><div class="sp16"></div>`;
+ if(!t)return{single:true,html:head+`<div class="card errcard"><h3>Nenhuma tabela ativa</h3><div class="sub">Sem uma tabela ativa, a calculadora usa preços de exemplo. Ative uma das tabelas abaixo ou restaure as tabelas padrão.</div><div class="sp12"></div><button type="button" class="btn" onclick="A.reset()">Restaurar tabelas padrão</button></div>
+ <div class="sp16"></div><h4>Ativar uma tabela</h4><div class="sp8"></div><div class="sc" style="gap:8px">${sortedTables().map(x=>`<button type="button" class="chip" style="text-align:left;padding:9px 12px;border-radius:12px;font-weight:700" onclick="A.active('${esc(x.id)}')">${esc(x.sup)}<br><small style="font-weight:400;opacity:.85">Sem. ${x.wk}/${x.yr}</small></button>`).join('')||'<span class="sub">Nenhuma tabela salva.</span>'}</div></div>`};
+ return{single:true,html:head+`
+ <div class="card"><div class="row" style="flex-wrap:wrap"><span class="bdg" style="background:var(--pc);color:var(--onpc)">TABELA ATIVA</span><span class="bdg" style="background:color-mix(in srgb,${up?'var(--ok)':'var(--bad)'} 14%,transparent);color:${up?'var(--ok)':'var(--bad)'}">${ic(up?'up':'down',14)}${up?'+':''}${ds(adj)}% Cobre</span></div><div class="sp12"></div><h2 style="margin:0;font-size:22px;font-weight:800;overflow-wrap:break-word">${esc(t.sup)}</h2><div class="pri b" style="font-size:14px">${weekTitle(t)}</div>${t.notes?`<div class="sub" style="margin-top:4px">${esc(t.notes)}</div>`:''}<hr><div class="g"><button type="button" class="btn s" style="font-size:13px" onclick="A.newWeek()">${ic('add',16)}Nova Semana</button><button type="button" class="btn t" style="font-size:13px;border-radius:10px;min-height:44px;flex:1" onclick="A.adjust()">${ic('tune',16)}Reajustar %</button></div></div>
+ <div class="sp16"></div><h4>Alternar Fornecedor / Tabela</h4><div class="sp8"></div><div class="sc" style="gap:8px">${sortedTables().map(x=>{const a=x.id===t.id;return`<button type="button" class="chip ${a?'on':''}" aria-pressed="${a}" style="text-align:left;padding:9px 12px;border-radius:12px;font-weight:700" onclick="A.active('${esc(x.id)}')">${a?ic('chk',16)+' ':''}${esc(x.sup)}<br><small style="font-weight:400;opacity:.85">Sem. ${x.wk}/${x.yr}</small></button>`}).join('')}</div>
+ <div class="sp16"></div><div class="row"><h3>Preços por Bitola (R$/m e R$/Rolo 100m)</h3><button type="button" class="btn ic" style="background:none;color:var(--pr);width:44px;height:44px;min-height:44px" onclick="A.reset()" aria-label="Restaurar tabelas padrão">${ic('rst',24)}</button></div><div class="sp8"></div>
+ ${SEC.map(x=>`<div class="card sm"><div class="row"><div><div class="b">Cabo Flexível ${x.label}</div><div class="sub" style="font-size:12px">Rolo 100m: ${brl(rollPrice(t,x.s))} (com ${ds(t.disc)}% de desc.)</div></div><div class="row" style="flex:none"><span class="pri xb" style="font-size:16px">${brl(price(t,x.s))}/m</span><button type="button" class="btn ic" style="background:none;color:var(--ov);width:44px;height:44px;min-height:44px" onclick="A.edit(${x.s})" aria-label="Editar preço do cabo de ${x.label}">${ic('edit',18)}</button></div></div></div>`).join('')}</div>`}}
+/* --- BudgetScreen --- */
+function savedQuotesHtml(){
+ const qs=Array.isArray(DB.quotes)?DB.quotes:[];
+ if(!qs.length)return'';
+ const fmtD=ms=>new Date(ms).toLocaleDateString('pt-BR');
+ return`<section class="saved" aria-label="Orçamentos salvos"><h3>Orçamentos Salvos</h3>
+ <div class="sub">Guardados na sua conta. Excluir aqui não afeta o orçamento atual.</div><div class="sp8"></div>
+ ${qs.map(q=>{const items=Array.isArray(q.items)?q.items:[];
+   const sub=items.reduce((a,i)=>a+(itemTotal(i)||0),0);
+   const tot=budgetTotal(sub,Number(q.disc)||0,Number(q.margin)||0);
+   return`<div class="card sm" style="padding:12px;border-radius:12px;margin-bottom:8px"><div class="row" style="gap:12px"><div style="flex:1">
+   <div class="b">${esc(q.client||'Cliente Geral')}</div>
+   <div class="sub" style="font-size:12px">${esc(q.proj||'')} • ${q.at?fmtD(q.at):''} • ${items.length} ${items.length===1?'item':'itens'}${q.sup?' • '+esc(q.sup):''}</div>
+   <div class="pri xb">Total: ${brl(tot)}</div></div>
+   <button type="button" class="btn ic" style="background:none;color:var(--er);width:44px;height:44px;min-height:44px" onclick="A.rmQuote('${esc(q.id)}')" aria-label="Excluir orçamento salvo de ${esc(q.client||'Cliente Geral')}">${ic('del',20)}</button>
+   </div></div>`}).join('')}</section>`;
+}
+function bdScreen(){const it=st.items;
+ if(!it.length)return{single:true,html:`<div class="pg"><div class="em">${ic('cart')}<h1>Seu orçamento está vazio</h1><div class="sub" style="font-size:14px">Selecione a bitola e os metros na Calculadora para compor sua lista de materiais.</div><div class="sp8"></div><button type="button" class="btn" style="width:auto" onclick="setTab('PRICES')">${ic('add',20)}Ir para a Calculadora</button></div>${savedQuotesHtml()}</div>`};
+ return{single:true,html:`<div class="pg" id="bd"><div class="row"><div><h1>Orçamento da Obra</h1><div class="sub">${it.length} ${it.length===1?'item adicionado':'itens adicionados'}</div></div><button type="button" class="btn ic" style="background:none;color:var(--er)" onclick="A.clear()" aria-label="Limpar orçamento atual">${ic('del',24)}</button></div><div class="sp12"></div>
+ <div class="card" style="padding:14px;border-radius:12px">${TF("Nome do Cliente (opcional)",'f-client',st.client,"st.client=this.value",'autocomplete="off"','','text')}<div class="sp12"></div>${TF("Nome da Obra / Local (opcional)",'f-proj',st.proj,"st.proj=this.value",'autocomplete="off"','','text')}</div><div class="sp16"></div><h3>Itens Cotados</h3><div class="sp8"></div>
+ ${it.map(i=>{const r=Math.floor(i.m/100),l=i.m-r*100;return`<div class="card sm" style="padding:12px;border-radius:12px;margin-bottom:8px"><div class="row" style="gap:12px"><div class="cb" style="background:${COLOR.c};color:${COLOR.tc}" aria-hidden="true">${ds(i.s)}</div><div style="flex:1"><div class="b" style="font-size:16px">Cabo ${ds(i.s)} mm² - ${COLOR.name}</div><div class="sub" style="font-size:12px">${r>0&&l>0?`${ds(i.m)}m (${r} rolo(s) + ${ds(l)}m avulsos)`:r>0?`${ds(i.m)}m (${r} rolo(s) fechados)`:`${ds(i.m)}m avulsos`} • ${brl(i.u)}/m</div><div class="pri xb">Subtotal: ${brl(itemTotal(i))}</div></div><button type="button" class="btn ic" style="background:none;color:var(--er);width:44px;height:44px;min-height:44px" onclick="A.rm('${esc(i.id)}')" aria-label="Remover cabo de ${ds(i.s)} mm² do orçamento">✕</button></div></div>`}).join('')}
+ <div class="sp12"></div><div class="card" style="background:color-mix(in srgb,var(--sv) 55%,transparent);border-radius:14px;box-shadow:none"><h4>Ajustes Comerciais</h4><div class="sp12"></div>
+ <div class="row" style="font-size:12.5px"><label for="rg-margin">Margem de Lucro / Instalação</label><b id="mg">+${ds(st.margin)}%</b></div>
+ <input id="rg-margin" type="range" min="0" max="50" step="5" value="${st.margin}" aria-describedby="mg" oninput="st.margin=+this.value;bdTot()">
+ <div class="sp8"></div><div class="row" style="font-size:12.5px"><label for="rg-disc">Desconto Comercial Concedido</label><b id="dc">-${ds(st.disc)}%</b></div>
+ <input id="rg-disc" type="range" min="0" max="25" step="5" value="${st.disc}" aria-describedby="dc" oninput="st.disc=+this.value;bdTot()"></div>
+ <div class="sp16"></div><div id="bt">${bdTot(1)}</div><div class="sp16"></div>
+ <div class="row"><button type="button" class="btn" style="min-height:50px;flex:1" onclick="A.save()">${ic('bm',22)}Salvar</button><button type="button" class="btn t" style="min-height:50px;flex:1;border-radius:12px;font-size:14px" onclick="A.share()">${ic('shr',22)}WhatsApp</button><button type="button" class="btn ic" style="width:50px;height:50px" onclick="A.copy()" aria-label="Copiar texto do orçamento">${ic('cp',22)}</button></div>
+ ${savedQuotesHtml()}<div style="height:16px"></div></div>`}}
+function bdTot(ret){const it=st.items,sub=it.reduce((a,i)=>a+itemTotal(i),0),tm=it.reduce((a,i)=>a+i.m,0),cu=it.reduce((a,i)=>a+itemCu(i),0),tot=budgetTotal(sub,st.disc,st.margin);
+ const h=`<div class="card" style="background:var(--pc);color:var(--onpc);border-radius:16px;box-shadow:none">
+ <div class="row" style="font-size:14px"><span>Total de Cabos:</span><b>${ds(tm)} metros</b></div>
+ <div class="row" style="font-size:14px;margin-top:4px"><span>Peso Total de Cobre:</span><b>${f(cu,2)} kg</b></div>
+ <div class="row" style="font-size:14px;margin-top:4px"><span>Subtotal Tabela Fornecedor:</span><b>${brl(sub)}</b></div>
+ ${st.disc>0?`<div class="row" style="font-size:14px;margin-top:4px"><span>Desconto (${ds(st.disc)}%):</span><b>−${brl(sub*st.disc/100)}</b></div>`:''}
+ ${st.margin>0?`<div class="row" style="font-size:14px;margin-top:4px"><span>Margem (${ds(st.margin)}% sobre o valor com desconto):</span><b>+${brl(sub*(1-st.disc/100)*st.margin/100)}</b></div>`:''}
+ <hr style="border-color:var(--onpc);opacity:.25"><div class="row" style="flex-wrap:wrap"><b class="xb" style="font-size:16px">TOTAL GERAL:</b><b class="pri xb" style="font-size:clamp(20px,6vw,24px)">${brl(tot)}</b></div></div>`;
+ if(ret)return h;
+ const e=document.getElementById('bt');if(e)e.innerHTML=h;
+ const m=document.getElementById('mg');if(m)m.textContent='+'+ds(st.margin)+'%';
+ const d=document.getElementById('dc');if(d)d.textContent='-'+ds(st.disc)+'%'}
+/* --- AuthAndTutorialScreen --- */
+function acScreen(){const u=st.user;
+ const info=`<div class="sp16"></div><div class="card"><h3>Como os dados ficam salvos</h3>
+ <div class="sub" style="margin-top:6px">Suas tabelas de preços e orçamentos ficam guardados <b>na sua conta</b>: entre com o mesmo login em qualquer aparelho para ver tudo igual. Os preços iniciais são <b>de exemplo</b> — atualize nas Tabelas antes de orçar — e os cálculos são uma ajuda: confira sempre a NBR 5410 e o projeto antes de executar a instalação.</div></div>`;
+ return{single:true,html:`<div class="pg"><h1>Perfil e Acesso</h1><div class="sub">Gerencie sua conta e veja onde os dados ficam</div><div class="sp16"></div>`+(u?
+ `<div class="card"><div class="row" style="justify-content:flex-start;gap:14px"><div style="width:50px;height:50px;border-radius:50%;background:var(--pc);display:flex;align-items:center;justify-content:center;color:var(--pr);flex:none">${ic('acc',36)}</div><div style="min-width:0"><h3 style="overflow-wrap:break-word">${esc(u.name)}</h3><div class="sub" style="overflow-wrap:break-word">${esc(u.email)}</div><span style="display:inline-block;margin-top:4px;background:color-mix(in srgb,var(--pr) 12%,transparent);color:var(--pr);border-radius:4px;padding:2px 6px;font-size:10.5px;font-weight:700">${u.prov==='GOOGLE'?'Conta Google':'Conta por e-mail'}</span></div></div><hr><button type="button" class="btn o s" onclick="A.logout()">${ic('out',18)}Sair da Conta</button></div>`:
+ (st.authStep==='pass'?
+ `<div class="card"><div class="row" style="justify-content:flex-start"><span class="pri">${ic('sec',22)}</span><h3>Insira sua senha para entrar</h3></div><div class="sub" style="margin-top:6px">${esc(st.authEmail)}</div><div class="sp16"></div>
+ <div style="position:relative"><label class="tf" for="pw"><span>Senha</span><input id="pw" type="password" autocomplete="current-password" style="padding-right:52px" aria-invalid="false" aria-describedby="err-pass"><small class="ferr" id="err-pass"></small></label><button type="button" class="btn ic" style="position:absolute;right:2px;top:2px;width:44px;height:44px;min-height:44px;background:none;font-size:16px" onclick="A.pwv(this)" aria-label="Mostrar ou ocultar senha" aria-pressed="false">👁</button></div><div class="sp16"></div>
+ <button type="button" class="btn" onclick="A.passLogin()">Entrar</button><div class="sp12"></div>
+ <button type="button" class="btn o" onclick="A.forgot()">Esqueci minha senha</button><div class="sp12"></div>
+ <button type="button" class="btn o" onclick="A.authBack()">Usar outro e-mail</button></div>`:
+ st.authStep==='create'?
+ `<div class="card"><div class="row" style="justify-content:flex-start"><span class="pri">${ic('sec',22)}</span><h3>Crie uma senha para entrar</h3></div><div class="sub" style="margin-top:6px">${esc(st.authEmail)}</div><div class="sp16"></div>
+ <div style="position:relative"><label class="tf" for="pw"><span>Criar senha</span><input id="pw" type="password" autocomplete="new-password" style="padding-right:52px" aria-invalid="false" aria-describedby="err-pass"><small class="ferr" id="err-pass"></small></label><button type="button" class="btn ic" style="position:absolute;right:2px;top:2px;width:44px;height:44px;min-height:44px;background:none;font-size:16px" onclick="A.pwv(this)" aria-label="Mostrar ou ocultar senha" aria-pressed="false">👁</button></div><div class="sp12"></div>
+ <label class="tf" for="pw2"><span>Confirmar senha</span><input id="pw2" type="password" autocomplete="new-password" aria-invalid="false" aria-describedby="err-pass2"><small class="ferr" id="err-pass2"></small></label><div class="sp16"></div>
+ <button type="button" class="btn" onclick="A.createAccount()">Criar conta e entrar</button><div class="sp12"></div>
+ <button type="button" class="btn o" onclick="A.authBack()">Usar outro e-mail</button></div>`:
+ `<div class="card"><div class="row" style="justify-content:flex-start"><span class="pri">${ic('sec',22)}</span><h3>Sua Conta</h3></div><div class="sub" style="margin-top:6px">Entre para guardar suas tabelas e orçamentos na sua conta.</div><div class="sp16"></div>
+ <button type="button" class="btn o" style="color:var(--on);min-height:48px" onclick="A.google()"><span aria-hidden="true" style="width:24px;height:24px;border-radius:50%;background:#4285F4;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none">G</span>Continuar com o Google</button>
+ <div class="row" style="margin:14px 0"><hr style="flex:1;margin:0"><span class="sub" style="font-size:11px">ou por e-mail</span><hr style="flex:1;margin:0"></div>
+ <label class="tf" for="em"><span>E-mail</span><input id="em" type="email" autocomplete="email" placeholder="seu.email@exemplo.com" value="${esc(st.authEmail)}" aria-invalid="false" aria-describedby="err-email"><small class="ferr" id="err-email"></small></label><div class="sp16"></div>
+ <button type="button" class="btn" onclick="A.emailNext()">Próximo</button></div>`))+info+`<div style="height:24px"></div></div>`}}
+/* ===== MainActivity.kt: navegação e layout ===== */
+const IS_APPLE=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const NAV=[['VD','Queda Tensão','down'],['POWER','Proporção','bolt'],['PRICES','Cabos','calc'],['BUDGET','Orçamento','cart'],['SET','Conta','acc']].filter(([k])=>!(IS_APPLE&&k==='SET'));
+const SCR={VD:vdScreen,POWER:pwScreen,PRICES:prScreen,TABLES:tbScreen,BUDGET:bdScreen,SET:acScreen};
+let cur=null;
+function navHtml(){const T=st.tab==='TABLES'?'PRICES':st.tab;
+ return NAV.map(([k,l,i])=>`<button type="button" class="nv ${T===k?'on':''}" ${T===k?'aria-current="page"':''} onclick="setTab('${k}')">${ic(i)}${k==='BUDGET'&&st.items.length?`<b aria-label="${st.items.length} itens no orçamento">${st.items.length}</b>`:''}${l}</button>${k==='BUDGET'?'<div class="sp"></div>':''}`).join('')}
+function render(){
+ const mn=document.getElementById('main'),sy=mn.scrollTop,scx=[...mn.querySelectorAll('.sc')].map(e=>e.scrollLeft),s=SCR[st.tab]();cur=s;
+ const ae=document.activeElement,focusId=ae&&ae.tagName==='INPUT'&&ae.id?ae.id:null;
+ const sel=focusId&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;
+ document.getElementById('rail').innerHTML='<div class="logo">'+ic('bolt',32)+'Eletric<br>Calculator</div>'+navHtml();
+ document.getElementById('bar').innerHTML=navHtml().replace('<div class="sp"></div>','');
+ document.getElementById('top').innerHTML='Eletric Calculator<small>'+TABS[st.tab]+' · seus dados na sua conta</small>';
+ document.title=TABS[st.tab]+' · Eletric Calculator';
+ mn.innerHTML=s.single?s.html:`<div class="cols"><div>${s.form}</div><div id="res">${s.res()}</div></div>`;
+ mn.scrollTop=sy;mn.querySelectorAll('.sc').forEach((e,i)=>{if(scx[i])e.scrollLeft=scx[i]});markErrors();
+ if(focusId){const el=document.getElementById(focusId);
+   if(el){el.focus();if(sel)try{el.setSelectionRange(sel[0],sel[1])}catch(e){}}}}
+function part(){const r=document.getElementById('res');
+ if(r&&cur&&cur.res)r.innerHTML=cur.res();
+ markErrors();
+ /* o botão "Adicionar" fica fora do resultado: atualiza o estado dele */
+ if(st.tab==='PRICES'){const b=document.querySelector('#res .btn');
+   if(b)b.disabled=hasErr(errorsFor())}}
+addEventListener('resize',()=>{const w=matchMedia('(min-width:720px)').matches;if(render.w!==w){render.w=w;render()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
+ const o=document.querySelector('.ov');
+ if(o){const c=o.querySelector('[data-c]');if(c)c.click();else o.remove()}
+ else if(st.tab==='TABLES')setTab('PRICES');
+ else if(st.tab!=='VD')setTab('VD')});
+render.w=matchMedia('(min-width:720px)').matches;render();
+</script></body></html>
