@@ -18,7 +18,10 @@ const ARQUIVO = join(RAIZ, 'precos.json');
 // Modelos tentados em ordem: o Google aposenta modelos para usuários novos
 // (gemini-2.5-flash saiu em 2026), então o robô cai para o próximo se um
 // responder 404, em vez de quebrar a atualização da semana.
-const MODELOS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.5-flash'];
+// A busca no Google (grounding) só tem cota gratuita na família Gemini 2.5
+// (1.5K/dia); na família 3+ a cota de busca é zero e responde 429 na hora.
+// Por isso o 2.5 vem primeiro, mesmo com limite baixo de requisições/dia.
+const MODELOS = ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.5-flash'];
 let modeloUsado = MODELOS[0];
 
 const FORNECEDORES = ['Sil Fios e Cabos', 'Cobrecom Cabos Elétricos', 'Prysmian Group (Superastic)'];
@@ -106,6 +109,7 @@ async function pesquisarPrecos() {
     );
     if (resposta.ok) { modeloUsado = modelo; break; }
     ultimoErro = `Gemini (${modelo}) respondeu ${resposta.status}: ${(await resposta.text()).slice(0, 500)}`;
+    console.log('Tentativa falhou, tentando próximo modelo:', ultimoErro.slice(0, 200));
     // 404 = modelo aposentado; 429 = sem cota neste modelo (a busca no
     // Google tem cota separada por modelo). Nos dois casos tenta o próximo.
     if (resposta.status !== 404 && resposta.status !== 429) falhar(ultimoErro);
