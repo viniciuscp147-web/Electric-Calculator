@@ -33,6 +33,22 @@ class ElectricalCalculationsTest {
     }
 
     @Test
+    fun `trocar a secao muda a queda na mesma distancia corrente e tensao`() {
+        // Mesmos 30 m, 16 A, 220 V: só a seção muda.
+        // 1,0 mm²: ΔV = 2 × 0,0210 × 30 × 16 / 1,0 = 20,16 V (9,16%)
+        // 2,5 mm²: ΔV = 8,064 V (3,67%) · 4,0 mm²: ΔV = 5,04 V (2,29%)
+        val um = VoltageDropCalculator.calculate(30.0, 1.0, 16.0, 220.0, CircuitType.SINGLE_OR_TWO_PHASE)
+        val doisEMeio = VoltageDropCalculator.calculate(30.0, 2.5, 16.0, 220.0, CircuitType.SINGLE_OR_TWO_PHASE)
+        val quatro = VoltageDropCalculator.calculate(30.0, 4.0, 16.0, 220.0, CircuitType.SINGLE_OR_TWO_PHASE)
+        assertEquals(20.16, um.voltageDropVolts, 0.001)
+        assertEquals(9.164, um.voltageDropPercent, 0.01)
+        assertEquals(8.064, doisEMeio.voltageDropVolts, 0.001)
+        assertEquals(5.04, quatro.voltageDropVolts, 0.001)
+        assertTrue(um.voltageDropPercent > doisEMeio.voltageDropPercent)
+        assertTrue(doisEMeio.voltageDropPercent > quatro.voltageDropPercent)
+    }
+
+    @Test
     fun `queda trifasica 50m 4mm2 25A 380V`() {
         // ΔV = √3 × 0,0210 × 50 × 25 / 4 = 11,367 V (2,99%)
         val result = VoltageDropCalculator.calculate(50.0, 4.0, 25.0, 380.0, CircuitType.THREE_PHASE)

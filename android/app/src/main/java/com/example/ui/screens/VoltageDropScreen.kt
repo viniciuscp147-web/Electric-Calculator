@@ -51,6 +51,7 @@ import com.example.ui.components.NumberField
 import com.example.ui.theme.StatusCompliant
 import com.example.ui.theme.StatusNonCompliant
 import com.example.model.StandardCableSections
+import com.example.model.VoltageDropCalculator
 import com.example.model.VoltageDropResult
 import com.example.model.VoltageDropStatus
 import com.example.viewmodel.AppTab
@@ -74,7 +75,15 @@ fun VoltageDropScreen(
     val voltageError = InputValidation.positiveField(voltage, "a tensão nominal")
     val inputsValid = distanceError == null && currentError == null && voltageError == null
 
-    val result = viewModel.getVoltageDropResult()
+    // Resultado calculado a partir do estado coletado acima: trocar a
+    // seção (ou qualquer campo) recompõe a tela e refaz a conta na hora.
+    val result = VoltageDropCalculator.calculate(
+        distanceMeters = PtBrNumbers.parse(distance) ?: 0.0,
+        sectionMm2 = section,
+        currentAmperes = PtBrNumbers.parse(current) ?: 0.0,
+        nominalVoltageVolts = PtBrNumbers.parse(voltage) ?: 0.0,
+        circuitType = circuitType
+    )
     val scrollState = rememberScrollState()
 
     BoxWithConstraints(
@@ -247,7 +256,7 @@ fun VoltageDropScreen(
 }
 
 @Composable
-private fun CircuitTypeSelector(
+internal fun CircuitTypeSelector(
     circuitType: CircuitType,
     onSelect: (CircuitType) -> Unit
 ) {
@@ -268,13 +277,13 @@ private fun CircuitTypeSelector(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Monofásico / Bifásico",
+                    text = "Monofásico/Bifásico",
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
                     color = if (circuitType == CircuitType.SINGLE_OR_TWO_PHASE) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "2 condutores (k = 2)",
+                    text = "2 condutores, K = 2",
                     fontSize = 10.sp,
                     color = if (circuitType == CircuitType.SINGLE_OR_TWO_PHASE) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 )
@@ -294,13 +303,13 @@ private fun CircuitTypeSelector(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Trifásico Equilibrado",
+                    text = "Trifásico equilibrado",
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
                     color = if (circuitType == CircuitType.THREE_PHASE) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "3/4 condutores (k = √3)",
+                    text = "3/4 condutores, K = √3",
                     fontSize = 10.sp,
                     color = if (circuitType == CircuitType.THREE_PHASE) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 )
@@ -325,9 +334,9 @@ private fun DistanceAndCurrentInputs(
         NumberField(
             value = distance,
             onValueChange = onDistanceChange,
-            label = "Distância (ida)",
+            label = "Distância",
             suffix = "m",
-            hint = "Do quadro até a carga",
+            hint = "(total)",
             error = distanceError,
             modifier = Modifier.weight(1f),
             testTag = "distance_input"
@@ -338,7 +347,6 @@ private fun DistanceAndCurrentInputs(
             onValueChange = onCurrentChange,
             label = "Corrente da carga",
             suffix = "A",
-            hint = "Ex.: 16 ou 20",
             error = currentError,
             modifier = Modifier.weight(1f),
             testTag = "current_input"

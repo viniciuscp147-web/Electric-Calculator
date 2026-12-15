@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
 
 enum class AppTab(val title: String) {
     VOLTAGE_DROP("Queda Tensão"),
-    POWER_OHM("Potência & A"),
+    POWER_OHM("Calculadora"),
     CABLE_PRICES("Preço Cabos"),
     TABLES("Tabelas Semanal"),
     BUDGET("Orçamento"),

@@ -13,7 +13,7 @@ com tema claro e escuro.
 | Tela | O que faz |
 | --- | --- |
 | **Queda Tensão** | ΔV = k·ρ·L·I/S (ρ do cobre a 70 °C = 0,0210 Ω·mm²/m; k = 2 monofásico/bifásico, k = √3 trifásico). Mostra queda em V e %, tensão na carga, perda por efeito Joule, status NBR 5410 (≤ 4% conforme, 4–7% atenção/alimentador, > 7% não conforme) e a menor bitola que mantém a queda em até 4%. |
-| **Potência & A** | P = V·I·FP e P = √3·V·I·FP (trifásico). Calcula corrente, potência ou tensão, com fator de potência validado entre 0 e 1, e sugere bitola/disjuntor pela capacidade de condução. |
+| **Calculadora** | P = V·I·FP e P = √3·V·I·FP (trifásico). Calcula corrente, potência ou tensão, com fator de potência validado entre 0 e 1, e sugere bitola/disjuntor pela capacidade de condução. |
 | **Cabos** | Preço por bitola (0,5–120 mm²), cor da isolação (código de cores NBR 5410) e metragem, com desconto em rolos fechados de 100 m e peso estimado de cobre. |
 | **Tabelas** | Tabelas semanais por fornecedor (Sil, Cobrecom e Prysmian já vêm cadastradas), edição de preço por bitola, reajuste percentual pela cotação do cobre e criação de nova semana mantendo o histórico. |
 | **Orçamento** | Lista de itens com margem e desconto comerciais, salvar no histórico, compartilhar o texto formatado (WhatsApp etc.) ou copiar. |

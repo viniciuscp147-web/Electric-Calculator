@@ -17,6 +17,7 @@ escuro para escolher dentro do aplicativo (a escolha fica lembrada).
 | **Linux** | [Baixe para Linux](https://github.com/viniciuscp147-web/Electric-Calculator/releases/latest/download/Electric-Calculator-Linux.AppImage) | Clique no link, o arquivo baixa no seu computador, e dê dois cliques nele para abrir. Se não abrir, clique com o botão direito, Propriedades, e marque "Permitir executar como programa". |
 | **Mac** | [Baixe para Mac](https://github.com/viniciuscp147-web/Electric-Calculator/releases/latest/download/Electric-Calculator-Mac.zip) | Clique no link, o arquivo baixa no seu computador, descompacte e dê dois cliques no aplicativo para abrir. Na primeira vez, clique com o botão direito e escolha "Abrir". |
 | **iPhone e iPad** | [Baixe para iPhone/iPad](https://viniciuscp147-web.github.io/Electric-Calculator/) | Clique no link, ele abre no Safari. Toque em Compartilhar e depois em "Adicionar à Tela de Início". Fica igual a um aplicativo, com ícone na tela. |
+| **Web** | [Baixe para Web](https://raw.githubusercontent.com/viniciuscp147-web/Electric-Calculator/main/index.html) | Para quem não quer baixar nem instalar nada no computador e prefere usar pelo navegador: clique no link para baixar só o arquivo HTML e abra ele no navegador. |
 | **Googlebook e Chromebook** | [Baixe para Googlebook/Chromebook](https://viniciuscp147-web.github.io/Electric-Calculator/) | Clique no link, ele abre no Chrome. Clique no ícone de instalar, na barra de endereço. Fica igual a um aplicativo, com ícone na tela. |
 
 ## O que o app faz
@@ -27,7 +28,7 @@ escuro para escolher dentro do aplicativo (a escolha fica lembrada).
   indicação da menor bitola que mantém a queda dentro do limite e aviso quando
   o cabo não aguenta a corrente ou quando nem a maior bitola resolve
   (condutores em paralelo ou barramento).
-- **Potência e Lei de Ohm** — corrente, potência ou tensão a partir dos outros
+- **Calculadora** — potência e Lei de Ohm: — corrente, potência ou tensão a partir dos outros
   valores (P = V·I·FP, ×√3 no trifásico), com fator de potência validado,
   sugestão de bitola e disjuntor (Curva C) pelo Método B1 da NBR 5410,
   atalhos rápidos de disjuntores comuns e botão para levar a corrente direto
@@ -80,8 +81,10 @@ Electric-Calculator/
 ## Tecnologias
 
 - **Web:** HTML/CSS/JavaScript em um único arquivo, sem build; login e banco
-  de dados com Firebase (Google e e-mail/senha). Como PWA, instala como
-  aplicativo no iPhone, no iPad, no Googlebook e no Chromebook.
+  de dados com Firebase (Google e e-mail/senha). É a versão para usar pelo
+  navegador, sem instalar nada: basta baixar o arquivo HTML e abrir. Como
+  PWA, também instala como aplicativo no iPhone, no iPad, no Googlebook e
+  no Chromebook.
 - **Android:** Kotlin + Jetpack Compose (Material 3), Room (SQLite) para
   tabelas e orçamentos, MVVM com `StateFlow`. Min SDK 24 (Android 7.0) ·
   Target/Compile SDK 36 (Android 16), Gradle com Kotlin DSL e Version Catalog.

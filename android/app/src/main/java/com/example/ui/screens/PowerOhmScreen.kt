@@ -18,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ElevatedCard
@@ -26,7 +25,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -40,6 +38,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.model.CircuitType
 import com.example.model.InputValidation
 import com.example.model.PowerCalcMode
 import com.example.model.PtBrNumbers
@@ -102,7 +101,7 @@ fun PowerOhmScreen(
                         .verticalScroll(scrollState)
                 ) {
                     Text(
-                        text = "Cálculos de Potência e Amperes",
+                        text = "Calculadora",
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
                     )
                     Text(
@@ -116,7 +115,7 @@ fun PowerOhmScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    ThreePhaseToggleCard(isThreePhase = isThreePhase, onToggle = { viewModel.setPowerIsThreePhase(it) })
+                    CircuitTypeSelector(circuitType = if (isThreePhase) CircuitType.THREE_PHASE else CircuitType.SINGLE_OR_TWO_PHASE, onSelect = { viewModel.setPowerIsThreePhase(it == CircuitType.THREE_PHASE) })
 
                     Spacer(modifier = Modifier.height(14.dp))
 
@@ -169,7 +168,7 @@ fun PowerOhmScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Text(
-                    text = "Cálculos de Potência e Amperes",
+                    text = "Calculadora",
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                 )
                 Text(
@@ -183,7 +182,7 @@ fun PowerOhmScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                ThreePhaseToggleCard(isThreePhase = isThreePhase, onToggle = { viewModel.setPowerIsThreePhase(it) })
+                CircuitTypeSelector(circuitType = if (isThreePhase) CircuitType.THREE_PHASE else CircuitType.SINGLE_OR_TWO_PHASE, onSelect = { viewModel.setPowerIsThreePhase(it == CircuitType.THREE_PHASE) })
 
                 Spacer(modifier = Modifier.height(14.dp))
 
@@ -252,38 +251,6 @@ private fun ModeTabs(
             onClick = { onSelect(PowerCalcMode.CALCULATE_VOLTAGE) },
             text = { Text("Tensão (V)", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
         )
-    }
-}
-
-@Composable
-private fun ThreePhaseToggleCard(
-    isThreePhase: Boolean,
-    onToggle: (Boolean) -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                Text(
-                    text = if (isThreePhase) "Sistema Trifásico (√3 ≈ 1,732)" else "Sistema Monofásico / Bifásico",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
-                )
-                Text(
-                    text = if (isThreePhase) "Fórmula com fator trifásico raiz de 3" else "Fórmula direta para 1 ou 2 fases",
-                    style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                )
-            }
-            Switch(checked = isThreePhase, onCheckedChange = onToggle)
-        }
     }
 }
 

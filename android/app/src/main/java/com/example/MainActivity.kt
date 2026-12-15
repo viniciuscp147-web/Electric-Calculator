@@ -164,8 +164,8 @@ fun MainAppScreen(
                     NavigationRailItem(
                         selected = currentTab == AppTab.POWER_OHM,
                         onClick = { viewModel.setTab(AppTab.POWER_OHM) },
-                        icon = { Icon(Icons.Default.ElectricBolt, contentDescription = "Potência & A") },
-                        label = { Text("Potência & A", fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false) },
+                        icon = { Icon(Icons.Default.ElectricBolt, contentDescription = "Calculadora") },
+                        label = { Text("Calculadora", fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false) },
                         colors = NavigationRailItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.primary,
                             indicatorColor = MaterialTheme.colorScheme.primaryContainer
@@ -303,7 +303,7 @@ fun MainAppScreen(
                             selected = currentTab == AppTab.VOLTAGE_DROP,
                             onClick = { viewModel.setTab(AppTab.VOLTAGE_DROP) },
                             icon = { Icon(Icons.Default.TrendingDown, contentDescription = "Queda Tensão") },
-                            label = { Text("Queda Tensão", fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false) },
+                            label = { Text("Queda Tensão", fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center, maxLines = 2, softWrap = true) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.primary,
                                 indicatorColor = MaterialTheme.colorScheme.primaryContainer
@@ -313,8 +313,8 @@ fun MainAppScreen(
                         NavigationBarItem(
                             selected = currentTab == AppTab.POWER_OHM,
                             onClick = { viewModel.setTab(AppTab.POWER_OHM) },
-                            icon = { Icon(Icons.Default.ElectricBolt, contentDescription = "Potência & A") },
-                            label = { Text("Potência & A", fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false) },
+                            icon = { Icon(Icons.Default.ElectricBolt, contentDescription = "Calculadora") },
+                            label = { Text("Calculadora", fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center, maxLines = 2, softWrap = true) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.primary,
                                 indicatorColor = MaterialTheme.colorScheme.primaryContainer
@@ -325,7 +325,7 @@ fun MainAppScreen(
                             selected = currentTab == AppTab.CABLE_PRICES || currentTab == AppTab.TABLES,
                             onClick = { viewModel.setTab(AppTab.CABLE_PRICES) },
                             icon = { Icon(Icons.Default.Calculate, contentDescription = "Cabos") },
-                            label = { Text("Cabos", fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false) },
+                            label = { Text("Cabos", fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center, maxLines = 2, softWrap = true) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.primary,
                                 indicatorColor = MaterialTheme.colorScheme.primaryContainer
@@ -344,7 +344,7 @@ fun MainAppScreen(
                                     Icon(Icons.Default.ShoppingCart, contentDescription = "Orçamento")
                                 }
                             },
-                            label = { Text("Orçamento", fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false) },
+                            label = { Text("Orçamento", fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center, maxLines = 2, softWrap = true) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.primary,
                                 indicatorColor = MaterialTheme.colorScheme.primaryContainer
@@ -355,7 +355,7 @@ fun MainAppScreen(
                             selected = currentTab == AppTab.SETTINGS,
                             onClick = { viewModel.setTab(AppTab.SETTINGS) },
                             icon = { Icon(Icons.Default.AccountCircle, contentDescription = "Conta") },
-                            label = { Text("Conta", fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1, softWrap = false) },
+                            label = { Text("Conta", fontSize = 9.sp, lineHeight = 10.sp, textAlign = TextAlign.Center, maxLines = 2, softWrap = true) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.primary,
                                 indicatorColor = MaterialTheme.colorScheme.primaryContainer

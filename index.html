@@ -54,8 +54,9 @@ button{font:inherit;color:inherit}
 #top small{display:block;color:var(--ov);font-size:12px;font-weight:500;letter-spacing:0}
 #main{flex:1;overflow:auto;overscroll-behavior:contain}
 #bar{display:flex;background:var(--sf);border-top:1px solid var(--line);box-shadow:0 -2px 10px rgb(15 23 42/.08);padding-bottom:env(safe-area-inset-bottom,0px)}
-.nv{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:8px 2px;font-size:11px;line-height:1.2;color:var(--ov);cursor:pointer;border:0;background:none;position:relative;text-align:center}
-.nv>span{display:block;width:100%;text-align:center}
+.nv{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:8px 1px;font-size:10px;line-height:1.2;color:var(--ov);cursor:pointer;border:0;background:none;position:relative;text-align:center}
+.nv>span{display:block;width:100%;text-align:center;overflow-wrap:break-word}
+.fhint{display:block;font-size:11.5px;color:var(--ov);margin-top:3px}
 .nv svg{display:block;margin:0 auto;width:24px;height:24px;fill:currentColor;padding:4px 16px;box-sizing:content-box;border-radius:16px}
 .nv.on{color:var(--pr);font-weight:700}.nv.on svg{background:var(--pc)}
 .nv b{position:absolute;top:4px;left:55%;background:var(--bad);color:#fff;border-radius:9px;font-size:10px;line-height:1.5;min-width:16px;padding:0 4px;text-align:center}
@@ -242,13 +243,13 @@ function errorsFor(){
     add('volt',fieldErr(st.vd.volt,'a tensão da rede',{gt:0,example:'220'}));
   }else if(st.tab==='POWER'){
     const p=st.pw;
-    if(p.mode==='SIZ'||p.mode==='P'||p.mode==='V')
+    if(p.mode==='P'||p.mode==='V')
       add('a',fieldErr(p.a,'a corrente',{gt:0,example:'16'}));
     if(p.mode==='I'||p.mode==='V')
       add('w',fieldErr(p.w,'a potência',{gt:0,example:'3500'}));
     if(p.mode==='I'||p.mode==='P')
       add('v',fieldErr(p.v,'a tensão da rede',{gt:0,example:'220'}));
-    if(p.mode!=='SIZ')add('pf',pfErr(p.pf));
+    add('pf',pfErr(p.pf));
   }else if(st.tab==='PRICES'){
     add('meters',fieldErr(st.meters,'a quantidade de metros',{gt:0,example:'100'}));
   }
@@ -819,8 +820,8 @@ function applyTheme(t){
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{
  if(!storedTheme()){applyTheme(null);if(st.tab==='SET')render()}})}catch(e){}
 /* ===== viewmodel/CableViewModel.kt ===== */
-const TABS={VD:'Queda Tensão',POWER:'Potência & A',PRICES:'Preço Cabos',TABLES:'Tabelas Semanal',BUDGET:'Orçamento',SET:'Perfil/Conta'};
-const st={tab:'VD',authView:'login',authEmail:'',authName:'',vd:{dist:'30',sec:2.5,cur:'16',volt:'220',three:false},pw:{mode:'SIZ',w:'3500',v:'220',a:'16',pf:'1,0',three:false},
+const TABS={VD:'Queda Tensão',POWER:'Calculadora',PRICES:'Preço Cabos',TABLES:'Tabelas Semanal',BUDGET:'Orçamento',SET:'Perfil/Conta'};
+const st={tab:'VD',authView:'login',authEmail:'',authName:'',vd:{dist:'30',sec:2.5,cur:'16',volt:'220',three:false},pw:{mode:'I',w:'3500',v:'220',a:'16',pf:'1,0',three:false},
  sel:2.5,meters:'100',items:[],client:'',proj:'',margin:0,disc:0,user:null};
 function uid(){return crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())}
 /* Total de um item: rolos fechados de 100 m com o desconto da tabela +
@@ -1005,12 +1006,7 @@ async function deleteAccountFlow(){
 const A={
  /* O texto digitado é guardado como está: quem valida é errorsFor(), que
     mostra o erro no campo em vez de apagar caracteres em silêncio. */
- vd(k,v){st.vd[k]=v;
-  if(k!=='sec'){const d=st.vd,C=num(d.cur),D=num(d.dist),V=num(d.volt);
-   if(C!==null&&D!==null&&V!==null&&C>0&&D>0&&V>0){
-    const ok=SEC.find(x=>C<=x.a&&(d.three?Math.sqrt(3):2)*RHO*D*C/x.s/V*100<=4);
-    if(ok)st.vd.sec=ok.s}}
-  render()},
+ vd(k,v){st.vd[k]=v;render()},
  pw(k,v){st.pw[k]=v;k==='mode'||k==='three'?render():part()},
  meters(v){st.meters=v;part()},
  addM(d){const c=num(st.meters);
@@ -1215,8 +1211,8 @@ const kv=(a,b,x='')=>`<div class="kv"><span>${a}</span><b ${x}>${b}</b></div>`;
 /* --- VoltageDropScreen --- */
 function vdScreen(){const v=st.vd,C=num(v.cur),info=bySec(v.sec),bad=C!==null&&C>info.a;
  const form=`<h1>Cálculo de Queda de Tensão</h1><div class="sub">Dimensionamento por perda máxima admissível e verificação de corrente (NBR 5410)</div><div class="sp16"></div>
- <div class="g" role="group" aria-label="Tipo de sistema"><button type="button" class="ci ${!v.three?'on':''}" aria-pressed="${!v.three}" onclick="A.vd('three',false)"><b>Monofásico / Bifásico</b><small>2 condutores (k = 2)</small></button><button type="button" class="ci ${v.three?'on':''}" aria-pressed="${v.three}" onclick="A.vd('three',true)"><b>Trifásico Equilibrado</b><small>3/4 condutores (k = √3)</small></button></div><div class="sp16"></div>
- <div class="g">${TF("Distância (m)",'',v.dist,"A.vd('dist',this.value)",'','dist')}${TF("Corrente (A)",'cur',v.cur,"A.vd('cur',this.value)",'','cur')}</div>
+ <div class="g" role="group" aria-label="Tipo de sistema"><button type="button" class="ci ${!v.three?'on':''}" aria-pressed="${!v.three}" onclick="A.vd('three',false)"><b>Monofásico/Bifásico</b><small>2 condutores, K = 2</small></button><button type="button" class="ci ${v.three?'on':''}" aria-pressed="${v.three}" onclick="A.vd('three',true)"><b>Trifásico equilibrado</b><small>3/4 condutores, K = √3</small></button></div><div class="sp16"></div>
+ <div class="g"><div>${TF("Distância",'',v.dist,"A.vd('dist',this.value)",'','dist')}<small class="fhint">(total)</small></div>${TF("Corrente da carga (A)",'cur',v.cur,"A.vd('cur',this.value)",'','cur')}</div>
  <div class="sp8"></div><div class="lbl">Atalhos rápidos de Corrente (A):</div><div style="height:4px"></div>${ampRow(a=>`A.vd('cur','${a}');render()`)}
  <div class="sp8"></div>${TF("Tensão Nominal da Rede (V)",'',v.volt,"A.vd('volt',this.value)",'','volt')}<div class="sp8"></div>${vdVoltBtns()}
  <div class="sp16"></div><div class="row"><h4>Seção do Cabo (mm²):</h4><span class="b" style="font-size:12.5px;color:${bad?'var(--er)':'var(--pr)'}">${ds(v.sec)} mm² (máx. ${ds(info.a)} A)</span></div>
@@ -1237,22 +1233,16 @@ function vdRes(){const e=errorsFor();if(hasErr(e))return errCard(e);
    :`<div class="note">${ic('warn',18)}<span>Nem a maior bitola desta tabela (120 mm²) mantém a queda abaixo de 4% nessas condições. É preciso rever o projeto (distância, tensão ou condutores em paralelo).</span></div>`):''}</div>
  <div class="sp16"></div><button type="button" class="btn" onclick="A.toPrices(${v.sec},'${esc(v.dist)}')">Ver preço desta bitola (${ds(v.sec)} mm²) ${ic('arr',16)}</button>`}
 /* --- PowerOhmScreen --- */
-function pwScreen(){const p=st.pw,M=[['SIZ','Ampères ➔ Cabo'],['I','Ampères (I)'],['P','Potência (W)'],['V','Tensão (V)']];
- const tg=p.mode!=='SIZ'?`<div class="card sm" style="padding:10px 14px;margin:14px 0"><div class="row"><div><div class="b" style="font-size:14px">${p.three?"Sistema Trifásico (√3 ≈ 1,732)":"Sistema Monofásico / Bifásico"}</div><div class="sub" style="font-size:12px">${p.three?"Fórmula com fator trifásico raiz de 3":"Fórmula direta para 1 ou 2 fases"}</div></div><label class="sw"><input type="checkbox" ${p.three?'checked':''} aria-label="Sistema trifásico" onchange="A.pw('three',this.checked)"><i></i></label></div></div>`:'<div class="sp12"></div>';
+function pwScreen(){const p=st.pw,M=[['I','Ampères (I)'],['P','Potência (W)'],['V','Tensão (V)']];
+ const tg=`<div class="g" role="group" aria-label="Tipo de sistema"><button type="button" class="ci ${!p.three?'on':''}" aria-pressed="${!p.three}" onclick="A.pw('three',false)"><b>Monofásico/Bifásico</b><small>2 condutores, K = 2</small></button><button type="button" class="ci ${p.three?'on':''}" aria-pressed="${p.three}" onclick="A.pw('three',true)"><b>Trifásico equilibrado</b><small>3/4 condutores, K = √3</small></button></div><div class="sp16"></div>`;
  const Q=(arr,k,sfx)=>`<div class="sp8"></div><div class="g">${arr.map(a=>`<button type="button" class="btn t f" onclick="A.pw('${k}','${a}');render()">${f(+a,0)} ${sfx}</button>`).join('')}</div><div class="sp12"></div>`;
  const FP=TF("Fator de Potência (cos φ / FP)",'',p.pf,"A.pw('pf',this.value)",'placeholder="1 para resistivo, 0,92 para motores"','pf');
- const inp={SIZ:`<div class="sub" style="font-size:12.5px">Digite a corrente em Ampères (A) do circuito ou disjuntor para descobrir a bitola mínima exigida pela NBR 5410 (Método B1 - condutores embutidos em alvenaria):</div><div class="sp12"></div>${TF("Corrente em Ampères (A)",'',p.a,"A.pw('a',this.value)",'placeholder="Ex.: 25, 32 ou 40"','a')}<div class="sp8"></div><div class="lbl">Atalhos rápidos de Correntes / Disjuntores Comuns:</div><div style="height:6px"></div>${ampRow(a=>`A.pw('a','${a}');render()`)}`,
-  I:TF("Potência em Watts (W)",'',p.w,"A.pw('w',this.value)",'placeholder="Ex.: 5500 ou 7500"','w')+Q(["1200","3500","5500","7500"],'w','W')+TF("Tensão da Rede (V)",'',p.v,"A.pw('v',this.value)",'','v')+Q(["110","127","220","380"],'v','V')+FP,
+ const inp={I:TF("Potência em Watts (W)",'',p.w,"A.pw('w',this.value)",'placeholder="Ex.: 5500 ou 7500"','w')+Q(["1200","3500","5500","7500"],'w','W')+TF("Tensão da Rede (V)",'',p.v,"A.pw('v',this.value)",'','v')+Q(["110","127","220","380"],'v','V')+FP,
   P:TF("Tensão da Rede (V)",'',p.v,"A.pw('v',this.value)",'','v')+'<div class="sp12"></div>'+TF("Corrente em Ampères (A)",'',p.a,"A.pw('a',this.value)",'','a')+Q(["10","16","20","32","40"],'a','A')+FP,
   V:TF("Potência em Watts (W)",'',p.w,"A.pw('w',this.value)",'','w')+'<div class="sp12"></div>'+TF("Corrente em Ampères (A)",'',p.a,"A.pw('a',this.value)",'','a')+'<div class="sp12"></div>'+FP}[p.mode];
- return{form:`<h1>Cálculos de Proporção</h1><div class="sub">Lei de Ohm, Potência Elétrica e Dimensionamento de Cabo por Corrente</div><div class="sp16"></div><div class="tabs" role="group" aria-label="Tipo de cálculo">${M.map(([k,l])=>`<button type="button" class="${p.mode===k?'on':''}" aria-pressed="${p.mode===k}" onclick="A.pw('mode','${k}')">${l}</button>`).join('')}</div><div style="height:14px"></div>${tg}${inp}`,res:pwRes}}
+ return{form:`<h1>Calculadora</h1><div class="sub">Lei de Ohm e Potência Elétrica (P = V × I × FP)</div><div class="sp16"></div><div class="tabs" role="group" aria-label="Tipo de cálculo">${M.map(([k,l])=>`<button type="button" class="${p.mode===k?'on':''}" aria-pressed="${p.mode===k}" onclick="A.pw('mode','${k}')">${l}</button>`).join('')}</div><div style="height:14px"></div>${tg}${inp}`,res:pwRes}}
 function pwRes(){const e=errorsFor();if(hasErr(e))return errCard(e);
  const p=st.pw,last=SEC[SEC.length-1];
- if(p.mode==='SIZ'){const a=num(p.a),c=minCable(a),exceeds=a>last.a;
-  return`<div class="card"><span class="bdg pri" style="background:color-mix(in srgb,var(--pr) 12%,transparent)">${ic('chk',16)}DIMENSIONAMENTO NBR 5410</span><div class="sp12"></div><div class="sub" style="font-size:14px">Bitola Mínima Obrigatória:</div><div class="pri big" style="font-size:clamp(34px,10vw,45px)">${c.label}</div><div class="sub">Para corrente informada de ${f(a,1)} A</div>
-  ${exceeds?`<div class="note">${ic('warn',18)}<span>Atenção: ${f(a,1)} A passa da maior bitola desta tabela (${last.label}, máx. ${ds(last.a)} A). O cabo acima NÃO basta: é preciso um projeto específico, com condutores em paralelo ou barramento.</span></div>`:''}<hr>
-  <div style="background:var(--sv);border-radius:10px;padding:12px">${kv("Capacidade Máx. de Condução:",`${ds(c.a)} A (Método B1)`).replace('margin-top:7px','margin-top:0')}${kv("Disjuntor Recomendado:",`<span class="pri">${c.b} A (Curva C)</span>`)}${kv("Peso estimado cobre:",`~${ds(c.w)} kg/km`)}<hr style="margin:8px 0"><div class="sub" style="font-weight:500">• Aplicação típica: ${c.t}</div></div>
-  <div class="sp16"></div><button type="button" class="btn" onclick="A.toVd(${a},${c.s})">Testar Queda de Tensão com este Cabo ${ic('arr',16)}</button><div class="sp8"></div><button type="button" class="btn t" style="width:100%;border-radius:10px;min-height:44px;font-size:14px" onclick="A.toPrices(${c.s})">Ver Preço e Tabela desta Bitola (${c.label})</button></div>`}
  const r=powCalc(p.mode,num(p.w),num(p.v),num(p.a),num(p.pf),p.three);
  if(r.err)return errCard({calc:r.err});
  const T={I:"Corrente Resultante (I)",P:"Potência Resultante (P)",V:"Tensão Resultante (V)"}[p.mode];let extra='';
@@ -1374,7 +1364,7 @@ function acScreen(){const u=st.user;
  return{single:true,html:`<div class="pg"><h1>Perfil e Acesso</h1><div class="sub">Gerencie sua conta e veja onde os dados ficam</div><div class="sp16"></div>`+body+themeCard()+info+`<div style="height:24px"></div></div>`}}
 /* ===== MainActivity.kt: navegação e layout ===== */
 const IS_APPLE=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const NAV=[['VD','Queda Tensão','down'],['POWER','Proporção','bolt'],['PRICES','Cabos','calc'],['BUDGET','Orçamento','cart'],['SET','Conta','acc']].filter(([k])=>!(IS_APPLE&&k==='SET'));
+const NAV=[['VD','Queda Tensão','down'],['POWER','Calculadora','bolt'],['PRICES','Cabos','calc'],['BUDGET','Orçamento','cart'],['SET','Conta','acc']].filter(([k])=>!(IS_APPLE&&k==='SET'));
 const SCR={VD:vdScreen,POWER:pwScreen,PRICES:prScreen,TABLES:tbScreen,BUDGET:bdScreen,SET:acScreen};
 let cur=null;
 function navHtml(){const T=st.tab==='TABLES'?'PRICES':st.tab;
