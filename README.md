@@ -27,12 +27,15 @@ escuro para escolher dentro do aplicativo (a escolha fica lembrada).
   NBR 5410 (até 4% conforme; acima de 4%, fora do limite),
   indicação da menor bitola que mantém a queda dentro do limite e aviso quando
   o cabo não aguenta a corrente ou quando nem a maior bitola resolve
-  (condutores em paralelo ou barramento). Os botões de seção mostram pela cor
-  se o cabo pode ser usado: vermelho quando só não suporta a corrente da
-  carga, laranja quando só a queda passa de 4% e roxo quando os dois
-  problemas acontecem juntos (aí aparecem os dois avisos, cada um na sua
-  cor). A tela lembra os últimos valores usados (distância, corrente, tensão,
-  sistema e seção) neste aparelho e volta com eles ao reabrir.
+  (condutores em paralelo ou barramento). Os botões de seção que não podem
+  ser usados ficam vermelhos, qualquer que seja o problema (não suporta a
+  corrente, a queda passa de 4% ou os dois), e os avisos do porquê aparecem
+  em vermelho clarinho embaixo dos resultados. Ao mudar distância, corrente,
+  tensão ou sistema, a menor seção que pode ser usada é selecionada
+  automaticamente; distância 0 é válida e significa não considerar a
+  distância (queda 0%, só a capacidade de corrente manda). A tela lembra os
+  últimos valores usados (distância, corrente, tensão, sistema e seção)
+  neste aparelho e volta com eles ao reabrir.
 - **Calculadora** — potência e Lei de Ohm: — corrente, potência ou tensão a partir dos outros
   valores (P = V·I·FP, ×√3 no trifásico), com fator de potência validado,
   sugestão de bitola e disjuntor (Curva C) pelo Método B1 da NBR 5410,

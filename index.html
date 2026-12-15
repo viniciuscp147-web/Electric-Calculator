@@ -16,7 +16,7 @@ try{var _t=localStorage.getItem('cc_theme');if(_t==='light'||_t==='dark')documen
   --bg:#F8FAFC;--sf:#FFFFFF;--sv:#EEF2F7;--on:#1E293B;--ov:#475569;
   --pr:#C2410C;--onpr:#FFFFFF;--pc:#FFEDD5;--onpc:#7C2D12;
   --sc:#E0F2FE;--onsc:#075985;--er:#B91C1C;--ec:#FEF2F2;--oec:#7F1D1D;
-  --ol:#64748B;--line:#E2E8F0;--ok:#166534;--warn:#C2410C;--bad:#B91C1C;--both:#7E22CE;
+  --ol:#64748B;--line:#E2E8F0;--ok:#166534;--bad:#B91C1C;
   --shadow:0 1px 3px rgb(15 23 42/.10),0 4px 14px rgb(15 23 42/.06);
   --radius:16px;
 }
@@ -26,7 +26,7 @@ try{var _t=localStorage.getItem('cc_theme');if(_t==='light'||_t==='dark')documen
     --bg:#0F172A;--sf:#1E293B;--sv:#2B3A52;--on:#F1F5F9;--ov:#A9B8CC;
     --pr:#FB923C;--onpr:#431407;--pc:#7C2D12;--onpc:#FFEDD5;
     --sc:#0C4A6E;--onsc:#E0F2FE;--er:#FCA5A5;--ec:#450A0A;--oec:#FECACA;
-    --ol:#7C8DA6;--line:#334155;--ok:#4ADE80;--warn:#FB923C;--bad:#F87171;--both:#C084FC;
+    --ol:#7C8DA6;--line:#334155;--ok:#4ADE80;--bad:#F87171;
     --shadow:0 1px 3px rgb(0 0 0/.45),0 4px 14px rgb(0 0 0/.35);
   }
 }
@@ -36,7 +36,7 @@ try{var _t=localStorage.getItem('cc_theme');if(_t==='light'||_t==='dark')documen
     --bg:#0F172A;--sf:#1E293B;--sv:#2B3A52;--on:#F1F5F9;--ov:#A9B8CC;
     --pr:#FB923C;--onpr:#431407;--pc:#7C2D12;--onpc:#FFEDD5;
     --sc:#0C4A6E;--onsc:#E0F2FE;--er:#FCA5A5;--ec:#450A0A;--oec:#FECACA;
-    --ol:#7C8DA6;--line:#334155;--ok:#4ADE80;--warn:#FB923C;--bad:#F87171;--both:#C084FC;
+    --ol:#7C8DA6;--line:#334155;--ok:#4ADE80;--bad:#F87171;
     --shadow:0 1px 3px rgb(0 0 0/.45),0 4px 14px rgb(0 0 0/.35);
 }
 :root[data-theme=light]{color-scheme:light}
@@ -97,10 +97,6 @@ h3{margin:0;font-size:16px;font-weight:700}h4{margin:0;font-size:14px;font-weigh
 .chip.on{background:var(--pr);color:var(--onpr);font-weight:800}
 .chip.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad);border:1.5px solid var(--bad);font-weight:700}
 .chip.on.bad{background:#B91C1C;color:#fff;border-color:#B91C1C;outline:2px solid var(--on);outline-offset:1px}
-.chip.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn);border:1.5px solid var(--warn);font-weight:700}
-.chip.on.warn{background:#C2410C;color:#fff;border-color:#C2410C;outline:2px solid var(--on);outline-offset:1px}
-.chip.both{background:color-mix(in srgb,var(--both) 16%,transparent);color:var(--both);border:1.5px solid var(--both);font-weight:700}
-.chip.on.both{background:#7E22CE;color:#fff;border-color:#7E22CE;outline:2px solid var(--on);outline-offset:1px}
 .chip.gg{padding:10px 14px;text-align:center;border-radius:12px}
 .chip.gg small{display:block;font-size:11px;font-weight:700;margin-top:2px}
 .chip.gg:not(.on) small{color:var(--pr)}
@@ -131,7 +127,6 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .prg i{display:block;height:100%;border-radius:5px}
 .haz{background:var(--ec);border:2px solid var(--bad);border-radius:12px;padding:14px;color:var(--oec);margin-top:14px}
 .haz .row{font-size:12.5px;margin-top:6px;flex-wrap:wrap}
-.note.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn);border:1.5px solid var(--warn)}
 .note{background:var(--ec);color:var(--oec);border-radius:10px;padding:11px 12px;font-weight:600;font-size:12.5px;margin-top:10px;display:flex;gap:8px;align-items:flex-start}
 .note svg{flex:none;margin-top:1px}
 .sw{position:relative;width:52px;height:32px;flex:none;display:inline-block}
@@ -241,7 +236,7 @@ function pfErr(raw){
 function errorsFor(){
   const e={},add=(k,msg)=>{if(msg)e[k]=msg};
   if(st.tab==='VD'){
-    add('dist',fieldErr(st.vd.dist,'a distância',{gt:0,example:'30'}));
+    add('dist',fieldErr(st.vd.dist,'a distância',{gte:0,example:'30'}));
     add('cur',fieldErr(st.vd.cur,'a corrente',{gt:0,example:'16'}));
     add('volt',fieldErr(st.vd.volt,'a tensão da rede',{gt:0,example:'220'}));
   }else if(st.tab==='POWER'){
@@ -278,13 +273,15 @@ function markErrors(){
 const RHO=0.021; /* resistividade do cobre usada no app (Ω·mm²/m) */
 /* ΔV = k·ρ·L·I/S  (k=2 mono/bifásico, k=√3 trifásico)
    Perda no cabo = (2 ou 3)·R·I², com R = ρ·L/S por condutor.
-   Status: queda ≤4% OK · acima de 4% fora do limite (laranja) · corrente acima
+   Status: queda ≤4% OK · acima de 4% fora do limite · corrente acima
    da capacidade da bitola = cabo sobrecarregado (OVER), independente da queda.
-   Nos botões de seção: só corrente = vermelho, só queda >4% = laranja,
-   os dois juntos = roxo (e os dois avisos aparecem, cada um na sua cor). */
+   Distância 0 é válida e significa não considerar a distância: queda 0%,
+   0 V, tensão restante = nominal e perda 0 W; só a ampacidade manda.
+   Nos botões de seção, tudo que não pode ser usado fica vermelho,
+   qualquer que seja o problema (corrente, queda ou os dois). */
 function vdCalc(dist,sec,cur,volt,three){
   const info=bySec(sec),maxA=info.a;
-  if(![dist,sec,cur,volt].every(Number.isFinite)||dist<=0||sec<=0||cur<=0||volt<=0||maxA<=0)
+  if(![dist,sec,cur,volt].every(Number.isFinite)||dist<0||sec<=0||cur<=0||volt<=0||maxA<=0)
     return{err:'Valores inválidos para o cálculo de queda de tensão.',st:'INVALID',
       dV:NaN,pct:NaN,fin:NaN,loss:NaN,sug:NaN,maxA,over:false,minCur:NaN,exceeds:false,sugOk:false,msg:null};
   const k=three?Math.sqrt(3):2,last=SEC[SEC.length-1];
@@ -303,8 +300,18 @@ function vdCalc(dist,sec,cur,volt,three){
       ?`A corrente também passa da maior bitola desta tabela (${ds(last.s)} mm², ${ds(last.a)} A): é preciso um projeto específico, com condutores em paralelo ou barramento.`
       :`A bitola mínima obrigatória para esta corrente é de ${ds(minCur)} mm².`}`:null};
 }
-const VDST={OK:["Em Conformidade NBR 5410",true,"var(--ok)"],BAD:["Fora do limite (queda acima de 4%)",false,"var(--warn)"],OVER:["Cabo NÃO está de acordo com a corrente!",false,"var(--bad)"],INVALID:["Confira os valores",false,"var(--bad)"]};
+const VDST={OK:["Em Conformidade NBR 5410",true,"var(--ok)"],BAD:["Fora do limite (queda acima de 4%)",false,"var(--bad)"],OVER:["Cabo NÃO está de acordo com a corrente!",false,"var(--bad)"],INVALID:["Confira os valores",false,"var(--bad)"]};
 const minCable=a=>a<=0?SEC[0]:(SEC.find(x=>x.a>=a)||SEC[SEC.length-1]);
+/* Menor seção utilizável no caso atual: aguenta a corrente E (com
+   distância > 0) mantém a queda em até 4%. Distância 0 ignora a queda.
+   Entrada inválida/incompleta devolve null e nada troca de seção.
+   Se nenhuma seção servir, devolve a maior (120 mm²). */
+function vdAutoSec(dist,cur,volt,three){
+  if(![dist,cur,volt].every(Number.isFinite)||dist<0||cur<=0||volt<=0)return null;
+  const k=three?Math.sqrt(3):2;
+  const ok=SEC.find(x=>cur<=x.a&&(dist===0||k*RHO*dist*cur/x.s/volt*100<=4));
+  return ok?ok.s:SEC[SEC.length-1].s;
+}
 /* P = V·I·FP (×√3 no trifásico). FP precisa estar em (0, 1]: fora disso é erro,
    sem ajuste silencioso. Só valida os campos usados no modo escolhido. */
 function powCalc(mode,w,v,a,pf,three){
@@ -1042,7 +1049,14 @@ async function deleteAccountFlow(){
 const A={
  /* O texto digitado é guardado como está: quem valida é errorsFor(), que
     mostra o erro no campo em vez de apagar caracteres em silêncio. */
- vd(k,v){st.vd[k]=v;saveCalc();render()},
+ vd(k,v){st.vd[k]=v;
+  /* Mudou distância/corrente/tensão/sistema: seleciona sempre a menor
+     seção utilizável do novo caso (mesmo que a atual ainda servisse ou
+     tivesse sido escolhida à mão). Entrada inválida não troca nada.
+     Escolher a seção à mão (k==='sec') fica até a próxima mudança. */
+  if(k!=='sec'){const a=vdAutoSec(num(st.vd.dist),num(st.vd.cur),num(st.vd.volt),st.vd.three);
+   if(a!==null)st.vd.sec=a}
+  saveCalc();render()},
  pw(k,v){st.pw[k]=v;saveCalc();k==='mode'||k==='three'?render():part()},
  meters(v){st.meters=v;part()},
  addM(d){const c=num(st.meters);
@@ -1069,7 +1083,9 @@ const A={
  fix(s){st.vd.sec=s;saveCalc();render()},
  toPrices(s,m){st.sel=s;if(m!=null&&num(m)!==null)st.meters=String(m);setTab('PRICES')},
  toVd(c,s){if(Number.isFinite(c)&&c>0)st.vd.cur=ds(Math.round(c*10)/10);
-  st.vd.volt=num(st.pw.v)>0?st.pw.v:"220";st.vd.sec=s;saveCalc();setTab('VD')},
+  st.vd.volt=num(st.pw.v)>0?st.pw.v:"220";
+  const a=vdAutoSec(num(st.vd.dist),num(st.vd.cur),num(st.vd.volt),st.vd.three);
+  st.vd.sec=a!==null?a:s;saveCalc();setTab('VD')},
  supplier(sup){
   SUP_PREF={sup,at:Date.now()};
   try{localStorage.setItem('cc_supplier',JSON.stringify(SUP_PREF))}catch(e){}
@@ -1246,36 +1262,36 @@ const ampRow=fn=>`<div class="sc">${amps.map(a=>`<button type="button" class="bt
 const kv=(a,b,x='')=>`<div class="kv"><span>${a}</span><b ${x}>${b}</b></div>`;
 /* --- VoltageDropScreen --- */
 function vdScreen(){const v=st.vd,C=num(v.cur),D=num(v.dist),V=num(v.volt),info=bySec(v.sec),bad=C!==null&&C>info.a;
- /* Seção selecionada: vermelho = só corrente, laranja = só queda acima de
-    4%, roxo = os dois problemas juntos. */
+ /* Seção que não pode ser usada fica vermelha, qualquer que seja o
+    problema (corrente, queda acima de 4% ou os dois). Sem legenda. */
  const drop=C!==null&&D!==null&&V!==null&&C>0&&D>0&&V>0
   &&(v.three?Math.sqrt(3):2)*RHO*D*C/v.sec/V*100>4;
- const selCol=bad&&drop?'var(--both)':bad?'var(--er)':drop?'var(--warn)':'var(--pr)';
+ const selCol=bad||drop?'var(--er)':'var(--pr)';
  const form=`<h1>Cálculo de Queda de Tensão</h1><div class="sub">Dimensionamento por perda máxima admissível e verificação de corrente (NBR 5410)</div><div class="sp16"></div>
  <div class="g" role="group" aria-label="Tipo de sistema"><button type="button" class="ci ${!v.three?'on':''}" aria-pressed="${!v.three}" onclick="A.vd('three',false)"><b>Monofásico/Bifásico</b><small>2 condutores, K = 2</small></button><button type="button" class="ci ${v.three?'on':''}" aria-pressed="${v.three}" onclick="A.vd('three',true)"><b>Trifásico equilibrado</b><small>3/4 condutores, K = √3</small></button></div><div class="sp16"></div>
  <div class="g"><div>${TF("Distância",'',v.dist,"A.vd('dist',this.value)",'','dist')}<small class="fhint">(total)</small></div>${TF("Corrente da carga (A)",'cur',v.cur,"A.vd('cur',this.value)",'','cur')}</div>
  <div class="sp8"></div><div class="lbl">Atalhos rápidos de Corrente (A):</div><div style="height:4px"></div>${ampRow(a=>`A.vd('cur','${a}');render()`)}
  <div class="sp8"></div>${TF("Tensão Nominal da Rede (V)",'',v.volt,"A.vd('volt',this.value)",'','volt')}<div class="sp8"></div>${vdVoltBtns()}
  <div class="sp16"></div><div class="row"><h4>Seção do Cabo (mm²):</h4><span class="b" style="font-size:12.5px;color:${selCol}">${ds(v.sec)} mm² (máx. ${ds(info.a)} A)</span></div>
- ${bad?`<div class="note" style="margin-top:6px;padding:8px 10px;font-weight:750;font-size:12px">Este cabo não suporta a corrente da carga. Escolha uma seção maior. (Corrente da carga: ${f(C,1)} A; este cabo suporta máx. ${ds(info.a)} A.)</div>`:''}
- <div class="sc" style="margin-top:6px" role="group" aria-label="Seção do cabo em milímetros quadrados">${SEC.map(x=>{const u=C!==null&&C>x.a;const pct=(C!==null&&D!==null&&V!==null&&C>0&&D>0&&V>0)?(v.three?Math.sqrt(3):2)*RHO*D*C/x.s/V*100:null;const w=pct!==null&&pct>4;const cls=u&&w?'both':u?'bad':w?'warn':'';return`<button type="button" class="chip ${x.s===v.sec?'on':''} ${cls}" aria-pressed="${x.s===v.sec}" ${u&&w?`aria-label="${x.label}, não aguenta esta corrente e a queda passa de 4 por cento"`:u?`aria-label="${x.label}, não aguenta esta corrente"`:w?`aria-label="${x.label}, aguenta a corrente, mas a queda passa de 4 por cento"`:''} onclick="A.vd('sec',${x.s})">${u?x.label+' (!)':x.label}</button>`}).join('')}</div>`;
+ <div class="sc" style="margin-top:6px" role="group" aria-label="Seção do cabo em milímetros quadrados">${SEC.map(x=>{const u=C!==null&&C>x.a;const pct=(C!==null&&D!==null&&V!==null&&C>0&&D>0&&V>0)?(v.three?Math.sqrt(3):2)*RHO*D*C/x.s/V*100:null;const w=pct!==null&&pct>4;const cls=u||w?'bad':'';return`<button type="button" class="chip ${x.s===v.sec?'on':''} ${cls}" aria-pressed="${x.s===v.sec}" ${u&&w?`aria-label="${x.label}, não aguenta esta corrente e a queda passa de 4 por cento"`:u?`aria-label="${x.label}, não aguenta esta corrente"`:w?`aria-label="${x.label}, aguenta a corrente, mas a queda passa de 4 por cento"`:''} onclick="A.vd('sec',${x.s})">${u?x.label+' (!)':x.label}</button>`}).join('')}</div>`;
  return{form,res:vdRes}}
 function vdVoltBtns(){return`<div class="g">${["127","220","380","440"].map(x=>`<button type="button" class="btn t f" aria-pressed="${st.vd.volt===x}" onclick="A.vd('volt','${x}');render()">${x} V</button>`).join('')}</div>`}
 function vdRes(){const e=errorsFor();if(hasErr(e))return errCard(e);
  const v=st.vd,r=vdCalc(num(v.dist),v.sec,num(v.cur),num(v.volt),v.three);
  let[title,ok,col]=VDST[r.st];
- /* Roxo (os dois problemas): título roxo e os dois avisos, cada um na sua
-    cor — o vermelho da corrente e o laranja da queda, sem um esconder o outro. */
- if(r.over&&r.pct>4){title='Cabo não suporta a corrente e queda acima de 4%';col='var(--both)'}
+ /* Problema é sempre vermelho (corrente, queda ou os dois); conforme é
+    verde. Dentro da caixa, primeiro os resultados e embaixo os avisos
+    do porquê não pode usar, todos em vermelho bem clarinho. */
+ if(r.over&&r.pct>4)title='Cabo não suporta a corrente e queda acima de 4%';
  return`<div class="card" id="vdc"><div class="row" style="flex-wrap:wrap"><span class="bdg" style="background:color-mix(in srgb,${col} 14%,transparent);color:${col}">${ic(ok?'chk':'warn',16)}${title}</span><span class="sub" style="font-size:11.5px">Referência: queda de até 4%</span></div>
- ${r.over?`<div class="haz"><div class="row" style="justify-content:flex-start;margin:0;font-size:14.5px">${ic('warn',24)}<b>Este cabo não suporta a corrente da carga.</b></div><div style="font-weight:600;font-size:12.5px;margin-top:8px;line-height:1.55">${r.msg}</div><div class="row"><span>Capacidade máxima do cabo (${ds(v.sec)} mm²):</span><b>${ds(r.maxA)} A (NBR 5410)</b></div>${r.exceeds?'':`<div class="row"><span>Bitola mínima obrigatória:</span><b style="font-weight:900">${ds(r.minCur)} mm²</b></div><div class="sp8"></div><button type="button" class="btn d" onclick="A.fix(${r.sugOk?r.sug:r.minCur})">Mudar para a bitola segura (${ds(r.sugOk?r.sug:r.minCur)} mm²)</button>`}</div>`:''}
  <div class="sp12"></div><div class="row rowb" style="flex-wrap:wrap"><div><div class="sub">Perda de Tensão</div><div class="big" style="color:${col}">${f(r.pct,2)}%</div></div><div style="text-align:right"><div class="sub">Queda em Volts (ΔV)</div><div style="font-size:clamp(22px,7vw,28px);font-weight:800;line-height:1.2">${f(r.dV,2)} V</div></div></div>
  <div class="sp12"></div><div class="prg" role="progressbar" aria-label="Queda de tensão em relação ao limite de referência" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${Math.min(r.pct,10).toFixed(2)}" aria-valuetext="${f(r.pct,2)} por cento"><i style="width:${Math.min(Math.max(r.pct/10,0),1)*100}%;background:${col}"></i></div><hr>
  <div class="kv" style="margin:0"><span>Tensão restante na carga:</span><b>${f(r.fin,2)} V</b></div>${kv("Potência dissipada no cabo:",f(r.loss,1)+" W")}
+ ${r.over?`<div class="haz"><div class="row" style="justify-content:flex-start;margin:0;font-size:14.5px">${ic('warn',24)}<b>Este cabo não suporta a corrente da carga. Escolha uma seção maior.</b></div><div style="font-weight:600;font-size:12.5px;margin-top:8px;line-height:1.55">${r.msg}</div><div class="row"><span>Capacidade máxima do cabo (${ds(v.sec)} mm²):</span><b>${ds(r.maxA)} A (NBR 5410)</b></div>${r.exceeds?'':`<div class="row"><span>Bitola mínima obrigatória:</span><b style="font-weight:900">${ds(r.minCur)} mm²</b></div><div class="sp8"></div><button type="button" class="btn d" onclick="A.fix(${r.sugOk?r.sug:r.minCur})">Mudar para a bitola segura (${ds(r.sugOk?r.sug:r.minCur)} mm²)</button>`}</div>`:''}
  ${r.fin<0?`<div class="note">${ic('warn',18)}<span>A queda calculada é maior que a própria tensão da rede: esse circuito não funciona assim. Aumente a bitola ou reduza distância/corrente.</span></div>`:''}
  ${r.pct>4?(r.sugOk
-   ?`<div class="note warn">${ic('warn',18)}<span>A queda de tensão passa do limite de 4%. Escolha uma seção maior: no mínimo ${ds(r.sug)} mm².</span></div>`
-   :`<div class="note warn">${ic('warn',18)}<span>A queda de tensão passa do limite de 4%. Nem a maior bitola desta tabela (120 mm²) resolve nessas condições. É preciso rever o projeto (distância, tensão ou condutores em paralelo).</span></div>`):''}</div>
+   ?`<div class="note">${ic('warn',18)}<span>A queda de tensão passa do limite de 4%. Escolha uma seção maior: no mínimo ${ds(r.sug)} mm².</span></div>`
+   :`<div class="note">${ic('warn',18)}<span>A queda de tensão passa do limite de 4%. Nem a maior bitola desta tabela (120 mm²) resolve nessas condições. É preciso rever o projeto (distância, tensão ou condutores em paralelo).</span></div>`):''}</div>
  <div class="sp16"></div><button type="button" class="btn" onclick="A.toPrices(${v.sec},'${esc(v.dist)}')">Ver preço desta bitola (${ds(v.sec)} mm²) ${ic('arr',16)}</button>`}
 /* --- PowerOhmScreen --- */
 function pwScreen(){const p=st.pw,M=[['I','Ampères (I)'],['P','Potência (W)'],['V','Tensão (V)']];

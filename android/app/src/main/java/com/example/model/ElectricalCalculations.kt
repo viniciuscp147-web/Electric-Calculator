@@ -9,10 +9,12 @@ import kotlin.math.sqrt
  * - A distância é sempre o comprimento de ida do circuito (do quadro até a
  *   carga). O retorno já está incluído no fator k (2 no monofásico/bifásico,
  *   √3 no trifásico equilibrado, para a queda de tensão de linha).
- * - Entradas inválidas (zero, negativas ou fator de potência fora de
- *   0 < FP ≤ 1) NÃO são corrigidas silenciosamente: os calculadores
- *   retornam um resultado marcado como inválido e a interface mostra o
- *   erro no campo correspondente.
+ * - Entradas inválidas (negativas, corrente/tensão zero ou fator de
+ *   potência fora de 0 < FP ≤ 1) NÃO são corrigidas silenciosamente: os
+ *   calculadores retornam um resultado marcado como inválido e a
+ *   interface mostra o erro no campo correspondente. Distância 0 é
+ *   válida: significa não considerar a distância (queda 0%, 0 V, tensão
+ *   restante = nominal, perda 0 W; só a ampacidade manda).
  */
 enum class CircuitType(val label: String, val kFactor: Double) {
     SINGLE_OR_TWO_PHASE("Monofásico / Bifásico (2 condutores)", 2.0),
@@ -25,10 +27,9 @@ enum class VoltageDropStatus(val title: String, val description: String, val isC
 }
 
 /**
- * Se uma seção pode ser usada nas condições atuais do circuito.
- * Só corrente acima da ampacidade = OVER_CURRENT (vermelho); só queda
- * acima de 4% = DROP_OVER_LIMIT (laranja); os dois problemas juntos =
- * OVER_CURRENT_AND_DROP (roxo).
+ * Se uma seção pode ser usada nas condições atuais do circuito e, se
+ * não pode, o motivo (para o texto do aviso). Na tela, tudo que não
+ * pode ser usado fica vermelho, qualquer que seja o motivo.
  */
 enum class SectionUsability {
     OK,
@@ -73,7 +74,7 @@ object VoltageDropCalculator {
         circuitType: CircuitType,
         useOperatingTemp70C: Boolean = true
     ): VoltageDropResult {
-        if (distanceMeters <= 0 || sectionMm2 <= 0 || currentAmperes <= 0 || nominalVoltageVolts <= 0 ||
+        if (distanceMeters < 0 || sectionMm2 <= 0 || currentAmperes <= 0 || nominalVoltageVolts <= 0 ||
             !distanceMeters.isFinite() || !sectionMm2.isFinite() ||
             !currentAmperes.isFinite() || !nominalVoltageVolts.isFinite()
         ) {
@@ -135,11 +136,10 @@ object VoltageDropCalculator {
     }
 
     /**
-     * Cor do quadradinho de uma seção nas condições atuais: vermelho se só
-     * não aguenta a corrente, laranja se só a queda passa de 4%, roxo se
-     * os dois problemas acontecem juntos, normal se pode ser usada.
-     * Entradas inválidas = normal (sem pintar de problema o que ainda não
-     * dá para calcular).
+     * Se a seção pode ser usada nas condições atuais (e o motivo, se não
+     * pode). Na tela, qualquer problema pinta o quadradinho de vermelho.
+     * Entradas inválidas = OK (sem pintar de problema o que ainda não dá
+     * para calcular). Distância 0 ignora a queda: só a corrente manda.
      */
     fun sectionUsability(
         sectionMm2: Double,
@@ -148,7 +148,7 @@ object VoltageDropCalculator {
         nominalVoltageVolts: Double,
         circuitType: CircuitType
     ): SectionUsability {
-        if (distanceMeters <= 0 || currentAmperes <= 0 || nominalVoltageVolts <= 0 ||
+        if (distanceMeters < 0 || currentAmperes <= 0 || nominalVoltageVolts <= 0 ||
             !distanceMeters.isFinite() || !currentAmperes.isFinite() || !nominalVoltageVolts.isFinite()
         ) {
             return SectionUsability.OK
@@ -163,6 +163,31 @@ object VoltageDropCalculator {
             dropOverLimit -> SectionUsability.DROP_OVER_LIMIT
             else -> SectionUsability.OK
         }
+    }
+
+    /**
+     * Menor seção utilizável no caso atual: aguenta a corrente E (com
+     * distância > 0) mantém a queda em até 4%. Distância 0 ignora a
+     * queda. Entrada inválida/incompleta devolve null (nada troca de
+     * seção). Se nenhuma seção servir, devolve a maior (120 mm²).
+     */
+    fun smallestUsableSection(
+        distanceMeters: Double,
+        currentAmperes: Double,
+        nominalVoltageVolts: Double,
+        circuitType: CircuitType
+    ): Double? {
+        if (distanceMeters < 0 || currentAmperes <= 0 || nominalVoltageVolts <= 0 ||
+            !distanceMeters.isFinite() || !currentAmperes.isFinite() || !nominalVoltageVolts.isFinite()
+        ) {
+            return null
+        }
+        return StandardCableSections.ALL.firstOrNull { info ->
+            sectionUsability(
+                info.sectionMm2, distanceMeters, currentAmperes,
+                nominalVoltageVolts, circuitType
+            ) == SectionUsability.OK
+        }?.sectionMm2 ?: StandardCableSections.ALL.last().sectionMm2
     }
 }
 

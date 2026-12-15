@@ -147,10 +147,9 @@ fun PowerOhmScreen(
                         powerMode = powerMode,
                         result = result,
                         powerVolts = powerVolts,
-                        onNavigateToVd = { currentVal, suitableSection ->
+                        onNavigateToVd = { currentVal, _ ->
                             viewModel.setVdCurrent(PtBrNumbers.formatTrimmed(currentVal, maxDecimals = 1))
                             viewModel.setVdVoltage(powerVolts)
-                            viewModel.setVdSection(suitableSection.sectionMm2)
                             viewModel.setTab(AppTab.VOLTAGE_DROP)
                         }
                         )
@@ -209,10 +208,9 @@ fun PowerOhmScreen(
                     powerMode = powerMode,
                     result = result,
                     powerVolts = powerVolts,
-                    onNavigateToVd = { currentVal, suitableSection ->
+                    onNavigateToVd = { currentVal, _ ->
                         viewModel.setVdCurrent(PtBrNumbers.formatTrimmed(currentVal, maxDecimals = 1))
                         viewModel.setVdVoltage(powerVolts)
-                        viewModel.setVdSection(suitableSection.sectionMm2)
                         viewModel.setTab(AppTab.VOLTAGE_DROP)
                     }
                     )

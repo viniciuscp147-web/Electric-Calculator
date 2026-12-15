@@ -62,6 +62,15 @@ class InputValidationTest {
     }
 
     @Test
+    fun `distancia zero e valida e negativa nao`() {
+        // Distância 0 = não considerar a distância; negativa é inválida.
+        assertNull(InputValidation.nonNegativeField("0", "a distância"))
+        assertNull(InputValidation.nonNegativeField("30", "a distância"))
+        assertNotNull(InputValidation.nonNegativeField("-5", "a distância"))
+        assertNotNull(InputValidation.nonNegativeField("", "a distância"))
+    }
+
+    @Test
     fun `fator de potencia entre 0 e 1 sem incluir zero`() {
         assertNotNull(InputValidation.powerFactorField(""))
         assertNotNull(InputValidation.powerFactorField("0"))

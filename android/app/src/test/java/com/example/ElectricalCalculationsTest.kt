@@ -50,11 +50,12 @@ class ElectricalCalculationsTest {
     }
 
     @Test
-    fun `cor da secao 30m 16A 220V monofasico`() {
+    fun `secao inutilizavel 30m 16A 220V monofasico`() {
         // Ampacidade B1: 0,5=9A, 0,75=12A, 1,0=14,5A (não aguentam 16A) e a
-        // queda também passa de 4% (1,0 mm²: 20,16V = 9,16%): roxo, os dois
-        // problemas juntos. 1,5=17,5A aguenta, mas queda = 13,44V (6,11%)
-        // > 4%: laranja. 2,5=24A e queda 3,67%: normal; 10 normal.
+        // queda também passa de 4% (1,0 mm²: 20,16V = 9,16%): os dois
+        // problemas juntos (vermelho na tela). 1,5=17,5A aguenta, mas a
+        // queda = 13,44V (6,11%) > 4%: só queda (também vermelho).
+        // 2,5=24A e queda 3,67%: utilizável; 10 utilizável.
         val mono = CircuitType.SINGLE_OR_TWO_PHASE
         fun cor(sec: Double) = VoltageDropCalculator.sectionUsability(sec, 30.0, 16.0, 220.0, mono)
         assertEquals(SectionUsability.OVER_CURRENT_AND_DROP, cor(0.5))
@@ -63,29 +64,29 @@ class ElectricalCalculationsTest {
         assertEquals(SectionUsability.DROP_OVER_LIMIT, cor(1.5))
         assertEquals(SectionUsability.OK, cor(2.5))
         assertEquals(SectionUsability.OK, cor(10.0))
-        // Resultado da seção selecionada acompanha a cor: roxo = sobrecorrente
-        // E queda fora do limite (os dois avisos); laranja = só a queda.
-        val roxo = VoltageDropCalculator.calculate(30.0, 1.0, 16.0, 220.0, mono)
-        assertTrue(roxo.overCurrent)
-        assertEquals(VoltageDropStatus.NON_COMPLIANT, roxo.status)
-        val laranja = VoltageDropCalculator.calculate(30.0, 1.5, 16.0, 220.0, mono)
-        assertFalse(laranja.overCurrent)
-        assertEquals(VoltageDropStatus.NON_COMPLIANT, laranja.status)
+        // Resultado acompanha o motivo: dois problemas = sobrecorrente E
+        // queda fora do limite (os dois avisos); só queda = sem sobrecorrente.
+        val dois = VoltageDropCalculator.calculate(30.0, 1.0, 16.0, 220.0, mono)
+        assertTrue(dois.overCurrent)
+        assertEquals(VoltageDropStatus.NON_COMPLIANT, dois.status)
+        val soQueda = VoltageDropCalculator.calculate(30.0, 1.5, 16.0, 220.0, mono)
+        assertFalse(soQueda.overCurrent)
+        assertEquals(VoltageDropStatus.NON_COMPLIANT, soQueda.status)
     }
 
     @Test
-    fun `so nao aguenta a corrente e vermelho, sem roxo`() {
+    fun `so nao aguenta a corrente`() {
         // 5 m, 16 A, 220 V, 1,0 mm² (ampacidade 14,5 A): não aguenta a
         // corrente, mas a queda é pequena: ΔV = 2 × 0,0210 × 5 × 16 / 1,0
-        // = 3,36 V (1,53%) ≤ 4%. Só vermelho.
+        // = 3,36 V (1,53%) ≤ 4%. Só o problema da corrente.
         val mono = CircuitType.SINGLE_OR_TWO_PHASE
         assertEquals(
             SectionUsability.OVER_CURRENT,
             VoltageDropCalculator.sectionUsability(1.0, 5.0, 16.0, 220.0, mono)
         )
-        val vermelho = VoltageDropCalculator.calculate(5.0, 1.0, 16.0, 220.0, mono)
-        assertTrue(vermelho.overCurrent)
-        assertEquals(VoltageDropStatus.COMPLIANT, vermelho.status)
+        val soCorrente = VoltageDropCalculator.calculate(5.0, 1.0, 16.0, 220.0, mono)
+        assertTrue(soCorrente.overCurrent)
+        assertEquals(VoltageDropStatus.COMPLIANT, soCorrente.status)
     }
 
     @Test
@@ -131,9 +132,71 @@ class ElectricalCalculationsTest {
     }
 
     @Test
+    fun `distancia zero e valida e ignora a queda`() {
+        // Distância 0 = não considerar a distância: perda 0%, queda 0 V,
+        // tensão restante = nominal, potência dissipada 0 W.
+        val zero = VoltageDropCalculator.calculate(0.0, 2.5, 16.0, 220.0, CircuitType.SINGLE_OR_TWO_PHASE)
+        assertTrue(zero.isValid)
+        assertEquals(0.0, zero.voltageDropPercent, 0.0)
+        assertEquals(0.0, zero.voltageDropVolts, 0.0)
+        assertEquals(220.0, zero.finalVoltageAtLoad, 0.0)
+        assertEquals(0.0, zero.totalPowerLossWatts, 0.0)
+        assertEquals(VoltageDropStatus.COMPLIANT, zero.status)
+        // Com distância 0, quadradinho só depende da corrente: 40 A em
+        // 4,0 mm² (32 A) não pode; em 6,0 mm² (41 A) pode.
+        val mono = CircuitType.SINGLE_OR_TWO_PHASE
+        assertEquals(
+            SectionUsability.OVER_CURRENT,
+            VoltageDropCalculator.sectionUsability(4.0, 0.0, 40.0, 220.0, mono)
+        )
+        assertEquals(
+            SectionUsability.OK,
+            VoltageDropCalculator.sectionUsability(6.0, 0.0, 40.0, 220.0, mono)
+        )
+    }
+
+    @Test
+    fun `menor secao utilizavel automatica`() {
+        val mono = CircuitType.SINGLE_OR_TWO_PHASE
+        // Distância 0 e 40 A: mínima só pela corrente = 6,0 mm² (41 A).
+        assertEquals(
+            6.0,
+            VoltageDropCalculator.smallestUsableSection(0.0, 40.0, 220.0, mono)!!, 0.0
+        )
+        // 30 m, 30 A, 220 V: 4,0 mm² aguenta (32 A), mas a queda é
+        // 2×0,021×30×30/4 = 9,45 V (4,30%) > 4%; a mínima é 6,0 mm².
+        assertEquals(
+            6.0,
+            VoltageDropCalculator.smallestUsableSection(30.0, 30.0, 220.0, mono)!!, 0.0
+        )
+        // Reduzir a corrente desce para a menor possível, mesmo que a
+        // seção atual (6,0 mm²) continuasse utilizável: 30 m, 20 A, 220 V
+        // → 2,5 mm² (24 A; queda 10,08 V = 4,58% > 4%... não serve);
+        // 4,0 mm²: queda 6,3 V (2,86%) e aguenta 20 A → 4,0 mm².
+        assertEquals(
+            4.0,
+            VoltageDropCalculator.smallestUsableSection(30.0, 20.0, 220.0, mono)!!, 0.0
+        )
+        // 30 m, 16 A, 220 V → 2,5 mm² (queda 3,67%, aguenta 24 A).
+        assertEquals(
+            2.5,
+            VoltageDropCalculator.smallestUsableSection(30.0, 16.0, 220.0, mono)!!, 0.0
+        )
+        // Nenhuma serve (500 m, 200 A): maior seção, 120 mm².
+        assertEquals(
+            120.0,
+            VoltageDropCalculator.smallestUsableSection(500.0, 200.0, 220.0, mono)!!, 0.0
+        )
+        // Entrada inválida/incompleta: null, sem trocar a seção.
+        assertEquals(null, VoltageDropCalculator.smallestUsableSection(-1.0, 16.0, 220.0, mono))
+        assertEquals(null, VoltageDropCalculator.smallestUsableSection(30.0, 0.0, 220.0, mono))
+        assertEquals(null, VoltageDropCalculator.smallestUsableSection(30.0, 16.0, 0.0, mono))
+    }
+
+    @Test
     fun `entradas invalidas nao viram resultado conforme`() {
-        val zeroDistance = VoltageDropCalculator.calculate(0.0, 2.5, 16.0, 220.0, CircuitType.SINGLE_OR_TWO_PHASE)
-        assertFalse(zeroDistance.isValid)
+        val negativeDistance = VoltageDropCalculator.calculate(-5.0, 2.5, 16.0, 220.0, CircuitType.SINGLE_OR_TWO_PHASE)
+        assertFalse(negativeDistance.isValid)
 
         val negativeCurrent = VoltageDropCalculator.calculate(30.0, 2.5, -16.0, 220.0, CircuitType.SINGLE_OR_TWO_PHASE)
         assertFalse(negativeCurrent.isValid)

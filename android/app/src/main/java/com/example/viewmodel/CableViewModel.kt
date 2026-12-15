@@ -459,6 +459,26 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
         val value = PtBrNumbers.sanitize(distance)
         _vdDistance.value = value
         preferences.vdDistance = value
+        autoSelectSmallestUsableSection()
+    }
+
+    /**
+     * Mudou distância/corrente/tensão/sistema: seleciona sempre a menor
+     * seção utilizável do novo caso (mesmo que a atual ainda servisse ou
+     * tivesse sido escolhida à mão; a escolha manual só fica até a
+     * próxima mudança de entrada). Entrada inválida/incompleta não troca
+     * nada. Ao abrir o app isto NÃO roda: os últimos valores voltam como
+     * estavam. A seção automática também vira último valor guardado.
+     */
+    private fun autoSelectSmallestUsableSection() {
+        val dist = PtBrNumbers.parse(_vdDistance.value) ?: return
+        val curr = PtBrNumbers.parse(_vdCurrent.value) ?: return
+        val volt = PtBrNumbers.parse(_vdVoltage.value) ?: return
+        val smallest = VoltageDropCalculator.smallestUsableSection(
+            dist, curr, volt, _vdCircuitType.value
+        ) ?: return
+        _vdSection.value = smallest
+        preferences.vdSectionMm2 = smallest
     }
 
     fun setVdSection(section: Double) {
@@ -470,17 +490,20 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
         val value = PtBrNumbers.sanitize(current)
         _vdCurrent.value = value
         preferences.vdCurrent = value
+        autoSelectSmallestUsableSection()
     }
 
     fun setVdVoltage(voltage: String) {
         val value = PtBrNumbers.sanitize(voltage)
         _vdVoltage.value = value
         preferences.vdVoltage = value
+        autoSelectSmallestUsableSection()
     }
 
     fun setVdCircuitType(type: CircuitType) {
         _vdCircuitType.value = type
         preferences.vdCircuitTypeName = type.name
+        autoSelectSmallestUsableSection()
     }
 
     fun getVoltageDropResult(): VoltageDropResult {
