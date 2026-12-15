@@ -53,11 +53,10 @@ object StandardCableSections {
     )
 
     /**
-     * Bitolas com preço nas tabelas de fornecedores (até 120 mm²). As
-     * maiores (150–1.000 mm²) entram nos cálculos, mas ainda não têm
-     * preço na base: nada de preço inventado em Cabos/Orçamento.
+     * Bitolas com preço nas tabelas de fornecedores: todas (0,5–1.000 mm²).
+     * Acima de 120 mm² os preços são de referência, na mesma curva da base.
      */
-    val PRICE_SECTIONS: List<CableSectionInfo> = ALL.filter { it.sectionMm2 <= 120.0 }
+    val PRICE_SECTIONS: List<CableSectionInfo> = ALL
 
     fun getBySection(section: Double): CableSectionInfo {
         return ALL.find { it.sectionMm2 == section }

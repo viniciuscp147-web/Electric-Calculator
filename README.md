@@ -48,8 +48,8 @@ escuro para escolher dentro do aplicativo (a escolha fica lembrada).
   atalhos rápidos de disjuntores comuns e botão para levar a corrente direto
   ao cálculo de queda de tensão. Também lembra os últimos valores usados
   neste aparelho e volta com eles ao reabrir.
-- **Preços de cabos** — por bitola (0,5–120 mm² nas tabelas de preço; os
-  cálculos de queda de tensão e a Calculadora vão até 1.000 mm²) e metragem, com desconto em
+- **Preços de cabos** — por bitola (0,5–1.000 mm² nas tabelas de preço e
+  nos cálculos) e metragem, com desconto em
   rolos fechados de 100 m e peso estimado de cobre. No Android, também dá
   para escolher a cor da isolação.
 - **Tabelas de fornecedores** — Sil, Cobrecom e Prysmian, atualizadas

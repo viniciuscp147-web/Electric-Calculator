@@ -197,10 +197,9 @@ input[type=range]{width:100%;accent-color:var(--pr);min-height:32px;margin:2px 0
 /* ===== model/CableModels.kt ===== */
 const SEC=[[0.5,9,6,"Sinalização, interfonia e comando",4.8],[0.75,12,10,"Luminárias, abajures e ligação de aparelhos",7.2],[1,14.5,10,"Circuitos de comando e pequenos pontos",9.6],[1.5,17.5,10,"Mínimo NBR 5410 para Iluminação",14.4],[2.5,24,20,"Mínimo NBR 5410 para Tomadas de Uso Geral (TUG)",24],[4,32,25,"Chuveiros 127V/220V (até 5500W), Tomadas TUE",38.4],[6,41,32,"Chuveiros potentes (7500W), Ar-Condicionado grande",57.6],[10,57,50,"Entrada padrão, alimentador QDC bifásico/trifásico",96],[16,76,70,"Alimentador principal de residências de alto padrão",153.6],[25,101,90,"Entradas de força comerciais e painéis centrais",240],[35,125,100,"Entradas gerais de edifícios e subestações",336],[50,151,125,"Alimentadores industriais e comerciais pesados",480],[70,192,175,"Grandes centros de medição e alimentadores primários",672],[95,232,200,"Distribuição pesada e entradas de edifícios",912],[120,269,250,"Alimentação de transformadores e grandes quadros",1152],[150,309,300,"Alimentadores de grande porte e quadros gerais",1440],[185,353,350,"Alimentadores de grande porte e quadros gerais",1776],[240,415,400,"Alimentadores principais de edifícios e indústrias",2304],[300,477,450,"Alimentadores principais de edifícios e indústrias",2880],[400,571,500,"Entradas de força e alimentadores industriais",3840],[500,656,630,"Entradas de força e alimentadores industriais",4800],[630,758,700,"Subestações e alimentadores de grande porte",6048],[800,881,800,"Subestações e alimentadores de grande porte",7680],[1000,1012,1000,"Subestações e alimentadores de grande porte",9600]]
 .map(([s,a,b,t,w])=>({s,a,b,t,w,label:ds(s)+" mm²"}));
-/* Bitolas com preço nas tabelas de fornecedores (até 120 mm²). As maiores
-   (150–1.000 mm²) entram nos cálculos, mas ainda não têm preço na base:
-   nada de preço inventado nas telas de Cabos/Orçamento. */
-const SEC_PRICE=SEC.filter(x=>x.s<=120);
+/* Todas as bitolas têm preço nas tabelas de fornecedores (0,5–1.000 mm²).
+   Acima de 120 mm² os preços são de referência, na mesma curva da base. */
+const SEC_PRICE=SEC;
 const bySec=s=>SEC.find(x=>x.s===s)||{s,label:s+" mm²",a:0,b:0,t:"Uso especializado",w:0};
 const COLOR={name:"Azul Claro",c:"#2563EB",tc:"#fff"}; // CableColor.BLUE (padrão do app)
 /* ===== helpers (formatação pt-BR e validação) ===== */
@@ -343,9 +342,9 @@ function powCalc(mode,w,v,a,pf,three){
   const x=w/(a*fc*pf);return{err:null,val:x,txt:f(x,1)+" V",form};
 }
 /* ===== data/DefaultSupplierData.kt ===== */
-const P_SIL=[1.45,1.85,2.20,2.85,4.55,7.30,11.10,18.80,29.50,45.90,63.50,91.20,130.50,179.00,228.00];
-const P_COB=[1.42,1.80,2.15,2.78,4.48,7.15,10.90,18.40,28.90,45.20,62.10,89.80,128.00,175.00,224.00];
-const P_PRY=[1.55,1.95,2.35,3.05,4.85,7.70,11.65,19.60,30.80,47.90,66.00,94.50,135.00,185.00,235.00];
+const P_SIL=[1.45,1.85,2.20,2.85,4.55,7.30,11.10,18.80,29.50,45.90,63.50,91.20,130.50,179.00,228.00,285.00,347.80,446.40,552.00,728.00,900.00,1121.40,1408.00,1740.00];
+const P_COB=[1.42,1.80,2.15,2.78,4.48,7.15,10.90,18.40,28.90,45.20,62.10,89.80,128.00,175.00,224.00,280.00,342.00,439.00,542.00,715.00,884.00,1102.00,1383.00,1710.00];
+const P_PRY=[1.55,1.95,2.35,3.05,4.85,7.70,11.65,19.60,30.80,47.90,66.00,94.50,135.00,185.00,235.00,294.00,359.00,460.00,569.00,750.00,928.00,1156.00,1451.00,1793.00];
 const pm=a=>Object.fromEntries(SEC_PRICE.map((x,i)=>[x.s,a[i]]));
 const fl2=x=>Math.trunc(x*100)/100;
 function defaults(){const n=Date.now(),D=86400000;return[
@@ -484,6 +483,11 @@ function ensureCurrentWeek(){
    .sort((a,b)=>(b.upd||0)-(a.upd||0))[0];
   if(existing){
    if(existing.ini!==ini||existing.fim!==fim){existing.ini=ini;existing.fim=fim;changed=true}
+   /* Tabela salva antes das bitolas grandes: completa 150–1.000 mm² com a
+      base embutida, sem mexer nos preços já salvos. */
+   const def=SUPPLIERS.find(x=>x.key===supplierKey(sup));
+   if(def){const base=pm(def.pr);existing.pr=existing.pr||{};
+    for(const x of SEC)if(!(existing.pr[x.s]>0)){existing.pr[x.s]=base[x.s];changed=true}}
    continue;
   }
   const base=latest[sup];
@@ -532,10 +536,11 @@ function prevTable(sup,wk,yr){
  return best;
 }
 function referencePrices(key,sup,wk,yr){
- const prev=prevTable(sup,wk,yr);
- if(prev&&prev.pr)return{...prev.pr};
  const d=SUPPLIERS.find(x=>x.key===key);
- return d?pm(d.pr):{};
+ const base=d?pm(d.pr):{};
+ const prev=prevTable(sup,wk,yr);
+ /* Tabela antiga (sem 150–1.000 mm²) completa com a base embutida. */
+ return prev&&prev.pr?{...base,...prev.pr}:base;
 }
 /* Número vindo do precos.json: aceita 123.45, "123,45" e "R$ 1.234,56". */
 function priceNum(v){
@@ -1305,7 +1310,7 @@ function vdRes(){const e=errorsFor();if(hasErr(e))return errCard(e);
  ${r.pct>4?(r.sugOk
    ?`<div class="note">${ic('warn',18)}<span>A queda de tensão passa do limite de 4%. Escolha uma seção maior: no mínimo ${ds(r.sug)} mm².</span></div>`
    :`<div class="note">${ic('warn',18)}<span>A queda de tensão passa do limite de 4%. Nem a maior bitola desta tabela (1.000 mm²) resolve nessas condições. É preciso rever o projeto (distância, tensão ou condutores em paralelo).</span></div>`):''}</div>
- ${v.sec<=120?`<div class="sp16"></div><button type="button" class="btn" onclick="A.toPrices(${v.sec},'${esc(v.dist)}')">Ver preço desta bitola (${ds(v.sec)} mm²) ${ic('arr',16)}</button>`:`<div class="sp16"></div><div class="note">${ic('warn',18)}<span>As tabelas de preço vão até 120 mm²: o preço de ${ds(v.sec)} mm² ainda não está na base.</span></div>`}`}
+ <div class="sp16"></div><button type="button" class="btn" onclick="A.toPrices(${v.sec},'${esc(v.dist)}')">Ver preço desta bitola (${ds(v.sec)} mm²) ${ic('arr',16)}</button>`}
 /* --- PowerOhmScreen --- */
 function pwScreen(){const p=st.pw,M=[['I','Ampères (I)'],['P','Potência (W)'],['V','Tensão (V)']];
  const tg=`<div class="g" role="group" aria-label="Tipo de sistema"><button type="button" class="ci ${!p.three?'on':''}" aria-pressed="${!p.three}" onclick="A.pw('three',false)"><b>Monofásico/Bifásico</b><small>P = V × I × FP</small></button><button type="button" class="ci ${p.three?'on':''}" aria-pressed="${p.three}" onclick="A.pw('three',true)"><b>Trifásico equilibrado</b><small>P = √3 × V × I × FP</small></button></div><div class="sp16"></div>`;

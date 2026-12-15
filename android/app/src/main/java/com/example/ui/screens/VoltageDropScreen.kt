@@ -172,7 +172,7 @@ fun VoltageDropScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Button(
-                        enabled = inputsValid && section <= 120.0,
+                        enabled = inputsValid,
                         onClick = {
                             viewModel.selectSection(section)
                             viewModel.setMetersInput(distance)
@@ -183,7 +183,7 @@ fun VoltageDropScreen(
                             .height(52.dp),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text(if (section <= 120.0) "Ver Preço e Tabela desta Bitola (${PtBrNumbers.formatSection(section)})" else "Preço desta bitola ainda não está nas tabelas (até 120 mm²)")
+                        Text("Ver Preço e Tabela desta Bitola (${PtBrNumbers.formatSection(section)})")
                         Spacer(modifier = Modifier.width(8.dp))
                         Icon(Icons.Default.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
                     }
@@ -248,7 +248,7 @@ fun VoltageDropScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Button(
-                    enabled = inputsValid && section <= 120.0,
+                    enabled = inputsValid,
                     onClick = {
                         viewModel.selectSection(section)
                         viewModel.setMetersInput(distance)
@@ -259,7 +259,7 @@ fun VoltageDropScreen(
                         .height(48.dp),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text(if (section <= 120.0) "Ver Preço e Tabela desta Bitola (${PtBrNumbers.formatSection(section)})" else "Preço desta bitola ainda não está nas tabelas (até 120 mm²)")
+                    Text("Ver Preço e Tabela desta Bitola (${PtBrNumbers.formatSection(section)})")
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(Icons.Default.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
                 }

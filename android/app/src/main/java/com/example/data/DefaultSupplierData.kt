@@ -98,7 +98,16 @@ object DefaultSupplierData {
         50.0 to 91.20,
         70.0 to 130.50,
         95.0 to 179.00,
-        120.0 to 228.00
+        120.0 to 228.00,
+        150.0 to 285.00,
+        185.0 to 347.80,
+        240.0 to 446.40,
+        300.0 to 552.00,
+        400.0 to 728.00,
+        500.0 to 900.00,
+        630.0 to 1121.40,
+        800.0 to 1408.00,
+        1000.0 to 1740.00
     )
 
     val cobrecomPrices: Map<Double, Double> = mapOf(
@@ -116,7 +125,16 @@ object DefaultSupplierData {
         50.0 to 89.80,
         70.0 to 128.00,
         95.0 to 175.00,
-        120.0 to 224.00
+        120.0 to 224.00,
+        150.0 to 280.00,
+        185.0 to 342.00,
+        240.0 to 439.00,
+        300.0 to 542.00,
+        400.0 to 715.00,
+        500.0 to 884.00,
+        630.0 to 1102.00,
+        800.0 to 1383.00,
+        1000.0 to 1710.00
     )
 
     val prysmianPrices: Map<Double, Double> = mapOf(
@@ -134,8 +152,24 @@ object DefaultSupplierData {
         50.0 to 94.50,
         70.0 to 135.00,
         95.0 to 185.00,
-        120.0 to 235.00
+        120.0 to 235.00,
+        150.0 to 294.00,
+        185.0 to 359.00,
+        240.0 to 460.00,
+        300.0 to 569.00,
+        400.0 to 750.00,
+        500.0 to 928.00,
+        630.0 to 1156.00,
+        800.0 to 1451.00,
+        1000.0 to 1793.00
     )
+
+    /** Preços embutidos do fornecedor (para completar tabela antiga). */
+    fun embeddedPrices(supplierName: String): Map<Double, Double> = when {
+        supplierName.contains("cobrecom", ignoreCase = true) -> cobrecomPrices
+        supplierName.contains("prysmian", ignoreCase = true) -> prysmianPrices
+        else -> silPrices
+    }
 
     /**
      * Tabelas iniciais (Sil, Cobrecom, Prysmian) já na semana ISO atual.

@@ -33,14 +33,14 @@ const LOJAS = [
 ];
 
 const FORNECEDORES = ['Sil Fios e Cabos', 'Cobrecom Cabos Elétricos', 'Prysmian Group (Superastic)'];
-const BITOLAS = [0.5, 0.75, 1.0, 1.5, 2.5, 4.0, 6.0, 10.0, 16.0, 25.0, 35.0, 50.0, 70.0, 95.0, 120.0];
+const BITOLAS = [0.5, 0.75, 1.0, 1.5, 2.5, 4.0, 6.0, 10.0, 16.0, 25.0, 35.0, 50.0, 70.0, 95.0, 120.0, 150.0, 185.0, 240.0, 300.0, 400.0, 500.0, 630.0, 800.0, 1000.0];
 
 // Preços de referência iniciais (por metro), usados só se ainda não existir
 // precos.json anterior para comparar e completar o que a pesquisa não trouxer.
 const BASE = {
-  'Sil Fios e Cabos': [1.45, 1.85, 2.20, 2.85, 4.55, 7.30, 11.10, 18.80, 29.50, 45.90, 63.50, 91.20, 130.50, 179.00, 228.00],
-  'Cobrecom Cabos Elétricos': [1.42, 1.80, 2.15, 2.78, 4.48, 7.15, 10.90, 18.40, 28.90, 45.20, 62.10, 89.80, 128.00, 175.00, 224.00],
-  'Prysmian Group (Superastic)': [1.55, 1.95, 2.35, 3.05, 4.85, 7.70, 11.65, 19.60, 30.80, 47.90, 66.00, 94.50, 135.00, 185.00, 235.00],
+  'Sil Fios e Cabos': [1.45, 1.85, 2.20, 2.85, 4.55, 7.30, 11.10, 18.80, 29.50, 45.90, 63.50, 91.20, 130.50, 179.00, 228.00, 285.00, 347.80, 446.40, 552.00, 728.00, 900.00, 1121.40, 1408.00, 1740.00],
+  'Cobrecom Cabos Elétricos': [1.42, 1.80, 2.15, 2.78, 4.48, 7.15, 10.90, 18.40, 28.90, 45.20, 62.10, 89.80, 128.00, 175.00, 224.00, 280.00, 342.00, 439.00, 542.00, 715.00, 884.00, 1102.00, 1383.00, 1710.00],
+  'Prysmian Group (Superastic)': [1.55, 1.95, 2.35, 3.05, 4.85, 7.70, 11.65, 19.60, 30.80, 47.90, 66.00, 94.50, 135.00, 185.00, 235.00, 294.00, 359.00, 460.00, 569.00, 750.00, 928.00, 1156.00, 1451.00, 1793.00],
 };
 
 function falhar(mensagem) {
@@ -95,7 +95,7 @@ async function pesquisarNasLojas() {
     'Encontre os preços atuais do rolo de 100 metros de cabo flexível de cobre 750V (fio flexível),',
     'das marcas Sil, Cobrecom e Prysmian, para cada bitola em mm²: ' + BITOLAS.join(', ') + '.',
     'Use somente preços que estiverem nas páginas. Se não encontrar alguma bitola de uma marca,',
-    'estime proporcionalmente às bitolas vizinhas da mesma marca.',
+    'estime proporcionalmente às bitolas vizinhas da mesma marca. Bitolas grandes (150 mm² ou mais) muitas vezes são 0,6/1 kV ou sob consulta: se não houver preço público, estime proporcionalmente.',
     'Responda SOMENTE com JSON válido, sem texto antes ou depois, neste formato exato',
     '(preço do rolo de 100 m em reais, número com ponto decimal):',
     '{"Sil Fios e Cabos":{"0.5":0.00},"Cobrecom Cabos Elétricos":{"0.5":0.00},"Prysmian Group (Superastic)":{"0.5":0.00}}',
@@ -206,7 +206,7 @@ if (dasLojas) {
   ({ resultado, aceitos } = aplicarTravas(dasLojas, anteriores));
   console.log(`Leitura de lojas: ${aceitos} preços aceitos de ${FORNECEDORES.length * BITOLAS.length}.`);
 }
-if (aceitos < 15) {
+if (aceitos < Math.ceil(FORNECEDORES.length * BITOLAS.length / 3)) {
   console.log('Poucos preços das lojas; usando reajuste pela variação do cobre.');
   const doCobre = await reajusteCobre(anteriores);
   ({ resultado, aceitos } = aplicarTravas(doCobre, anteriores));

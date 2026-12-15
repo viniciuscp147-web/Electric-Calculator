@@ -110,6 +110,20 @@ class WeeklyPriceUpdater(
             repository.insertTables(rolled)
         }
 
+        // Tabela salva antes das bitolas grandes (sem 150–1.000 mm²)
+        // completa com a base embutida, sem mexer nos preços já salvos,
+        // para Cabos/Orçamento já terem preço mesmo sem internet.
+        for (table in repository.allTableEntities()
+            .filter { it.year == iso.year && it.weekNumber == iso.week }) {
+            val saved = JsonHelper.jsonToPrices(table.pricesJson)
+            val completed = DefaultSupplierData.embeddedPrices(table.supplierName) + saved
+            if (completed.size != saved.size) {
+                repository.updateTableEntity(
+                    table.copy(pricesJson = JsonHelper.pricesToJson(completed))
+                )
+            }
+        }
+
         // Fornecedor ativo: se já há um ativo na semana atual, ele continua
         // (a atualização de preços não troca o fornecedor selecionado).
         // Sem ativo na semana atual (virada de semana ou primeira vez),
@@ -332,7 +346,11 @@ class WeeklyPriceUpdater(
                 }?.value ?: continue
             matchedSuppliers++
 
-            val currentPrices = JsonHelper.jsonToPrices(table.pricesJson)
+            // Tabela salva antes das bitolas grandes (sem 150–1.000 mm²)
+            // completa com a base embutida, sem mexer nos preços salvos;
+            // assim o precos.json novo também alcança as bitolas novas.
+            val currentPrices = DefaultSupplierData.embeddedPrices(table.supplierName) +
+                JsonHelper.jsonToPrices(table.pricesJson)
             val finalPrices = currentPrices.toMutableMap()
             var previousFinalPrice = 0.0
 

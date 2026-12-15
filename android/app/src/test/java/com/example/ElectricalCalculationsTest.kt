@@ -224,9 +224,9 @@ class ElectricalCalculationsTest {
         for ((sec, amp) in expected) {
             assertEquals(amp, StandardCableSections.getBySection(sec).nominalCurrentA, 0.0)
         }
-        // Preços só até 120 mm² (sem preço inventado para as novas).
-        assertEquals(120.0, StandardCableSections.PRICE_SECTIONS.last().sectionMm2, 0.0)
-        assertEquals(15, StandardCableSections.PRICE_SECTIONS.size)
+        // Preços em todas as bitolas, até 1.000 mm².
+        assertEquals(1000.0, StandardCableSections.PRICE_SECTIONS.last().sectionMm2, 0.0)
+        assertEquals(24, StandardCableSections.PRICE_SECTIONS.size)
         // Corrente alta com distância 0 seleciona acima de 120:
         // 300 A não cabe em 120 (269 A); mínima é 150 mm² (309 A).
         assertEquals(
