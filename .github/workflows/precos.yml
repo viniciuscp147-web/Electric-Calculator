@@ -1,0 +1,33 @@
+name: Atualizar preços (segunda-feira)
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  precos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Pesquisar preços com o Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node ferramentas/atualizar-precos.mjs
+      - name: Guardar tabela nova
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add precos.json
+          if git diff --cached --quiet; then
+            echo "Sem mudanças nos preços."
+          else
+            git commit -m "Preços: tabela da semana atualizada automaticamente"
+            git push
+          fi
