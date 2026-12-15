@@ -1285,7 +1285,7 @@ function vdScreen(){const v=st.vd,C=num(v.cur),D=num(v.dist),V=num(v.volt),info=
     problema (corrente, queda acima de 4% ou os dois). Sem legenda. */
  const drop=C!==null&&D!==null&&V!==null&&C>0&&D>0&&V>0
   &&(v.three?Math.sqrt(3):2)*RHO*D*C/v.sec/V*100>4;
- const selCol=bad||drop?'var(--er)':'var(--pr)';
+ const selCol=bad||drop?'var(--er)':'var(--ok)';
  const form=`<h1>Cálculo de Queda de Tensão</h1><div class="sub">Dimensionamento por perda máxima admissível e verificação de corrente (NBR 5410)</div><div class="sp16"></div>
  <div class="g" role="group" aria-label="Tipo de sistema"><button type="button" class="ci ${!v.three?'on':''}" aria-pressed="${!v.three}" onclick="A.vd('three',false)"><b>Monofásico/Bifásico</b><small>2 condutores, K = 2</small></button><button type="button" class="ci ${v.three?'on':''}" aria-pressed="${v.three}" onclick="A.vd('three',true)"><b>Trifásico equilibrado</b><small>3/4 condutores, K = √3</small></button></div><div class="sp16"></div>
  <div class="g"><div>${TF("Distância",'',v.dist,"A.vd('dist',this.value)",'','dist')}<small class="fhint">(total)</small></div>${TF("Corrente da carga (A)",'cur',v.cur,"A.vd('cur',this.value)",'','cur')}</div>

@@ -437,7 +437,13 @@ private fun SectionSelector(
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontWeight = FontWeight.Bold,
                     color = if (selectedUsable) {
-                        MaterialTheme.colorScheme.primary
+                        // Mesmo verde do aviso "pode ser usado",
+                        // legível nos temas claro e escuro.
+                        if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+                            Color(0xFF4ADE80)
+                        } else {
+                            StatusCompliant
+                        }
                     } else {
                         StatusNonCompliant
                     }
