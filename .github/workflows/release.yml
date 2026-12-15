@@ -57,7 +57,7 @@ jobs:
             script: dist:win
           - os: ubuntu-latest
             script: dist:linux
-      runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - name: Instalar Node 22
