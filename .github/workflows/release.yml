@@ -1,0 +1,121 @@
+name: Gerar downloads (Release)
+
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Versão da release (ex.: v1.0)"
+        required: true
+        default: "v1.0"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    name: APK (Android)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Instalar Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+      - name: Gerar chave de assinatura de teste (debug)
+        run: >-
+          keytool -genkeypair -v
+          -keystore android/debug.keystore
+          -storepass android
+          -alias androiddebugkey
+          -keypass android
+          -keyalg RSA -keysize 2048 -validity 10000
+          -dname "CN=Android Debug,O=Android,C=US"
+      - name: Compilar o APK
+        working-directory: android
+        run: gradle assembleDebug --stacktrace
+      - name: Renomear o APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Electric-Calculator.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: Electric-Calculator.apk
+
+  computador:
+    name: Computador (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            script: dist:win
+          - os: ubuntu-latest
+            script: dist:linux
+          - os: macos-latest
+            script: dist:mac
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Preparar os arquivos do aplicativo
+        shell: bash
+        run: |
+          cp index.html desktop/index.html
+          cp icon-512.png desktop/icon.png
+      - name: Instalar as dependências
+        working-directory: desktop
+        run: npm install
+      - name: Gerar o aplicativo
+        working-directory: desktop
+        run: npm run ${{ matrix.script }} -- --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: computador-${{ matrix.os }}
+          path: desktop/dist/Electric-Calculator-*.*
+
+  publicar:
+    name: Publicar a Release
+    needs: [android, computador]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar os arquivos gerados
+        uses: actions/download-artifact@v4
+        with:
+          path: arquivos
+          merge-multiple: true
+      - name: Criar a Release com os downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ inputs.versao || github.ref_name }}
+        run: |
+          ls -la arquivos
+          cat > notas.md <<'EOF'
+          Baixe a versão para o seu aparelho:
+
+          - **Android (APK)** — baixe `Electric-Calculator.apk` aqui embaixo e instale no celular ou tablet Android. Se baixou no computador, passe o arquivo para o celular e toque nele para instalar. O Android pode bloquear a instalação por segurança, porque o APK veio de fora da Play Store: se aparecer o aviso, permita instalar mesmo assim.
+          - **Windows (EXE)** — baixe `Electric-Calculator-Windows.exe` aqui embaixo e dê dois cliques para abrir. Não precisa instalar. Se aparecer a tela azul do SmartScreen, clique em "Mais informações" e depois em "Executar assim mesmo".
+          - **Linux** — baixe `Electric-Calculator-Linux.AppImage` aqui embaixo e dê dois cliques para abrir. Se não abrir, clique com o botão direito, Propriedades, e marque "Permitir executar como programa".
+          - **Mac** — baixe `Electric-Calculator-Mac.zip` aqui embaixo, descompacte e dê dois cliques no aplicativo. Na primeira vez, clique com o botão direito e escolha "Abrir".
+          - **iPhone e iPad** — abra https://viniciuscp147-web.github.io/Electric-Calculator/ no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". Fica igual a um aplicativo.
+          - **Chromebook e Google Book** — abra https://viniciuscp147-web.github.io/Electric-Calculator/ no Chrome e clique no ícone de instalar, na barra de endereço. Fica igual a um aplicativo.
+
+          Calculadora elétrica profissional (NBR 5410): queda de tensão, potência, preços de cabos, tabelas de fornecedores e orçamento. Todos os direitos reservados — Vinícius Carvalho Paiva.
+          EOF
+          if gh release view "$VERSAO" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$VERSAO" arquivos/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$VERSAO" arquivos/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Electric Calculator $VERSAO" \
+              --notes-file notas.md
+          fi
