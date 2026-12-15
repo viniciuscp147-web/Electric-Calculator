@@ -15,14 +15,22 @@ import { fileURLToPath } from 'node:url';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ARQUIVO = join(RAIZ, 'precos.json');
-// Modelos tentados em ordem: o Google aposenta modelos para usuários novos
-// (gemini-2.5-flash saiu em 2026), então o robô cai para o próximo se um
-// responder 404, em vez de quebrar a atualização da semana.
-// A busca no Google (grounding) só tem cota gratuita na família Gemini 2.5
-// (1.5K/dia); na família 3+ a cota de busca é zero e responde 429 na hora.
-// Por isso o 2.5 vem primeiro, mesmo com limite baixo de requisições/dia.
-const MODELOS = ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.5-flash'];
+// Busca no Google (grounding) NÃO tem cota gratuita para chave nova:
+// família 2.5 aposentada para usuários novos (404) e família 3+ com cota
+// de busca zero no gratuito (429) — confirmado em 15/12/2026.
+// O que é gratuito é a leitura de páginas (url_context). O robô pede ao
+// Gemini para ler páginas de lojas; se não render preços suficientes,
+// cai para o reajuste pela variação do cobre (fonte pública gratuita).
+const MODELOS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
 let modeloUsado = MODELOS[0];
+let fonteUsada = '';
+
+const LOJAS = [
+  'https://www.leroymerlin.com.br/busca?term=cabo+flexivel+100m',
+  'https://www.telhanorte.com.br/busca?q=cabo+flexivel+100m',
+  'https://www.obramax.com.br/busca?q=cabo+flexivel+100m',
+  'https://www.sodimac.com.br/sodimac-br/search?Ntt=cabo+flexivel+100m',
+];
 
 const FORNECEDORES = ['Sil Fios e Cabos', 'Cobrecom Cabos Elétricos', 'Prysmian Group (Superastic)'];
 const BITOLAS = [0.5, 0.75, 1.0, 1.5, 2.5, 4.0, 6.0, 10.0, 16.0, 25.0, 35.0, 50.0, 70.0, 95.0, 120.0];
@@ -77,14 +85,16 @@ function precosAnteriores() {
   return resultado;
 }
 
-async function pesquisarPrecos() {
+async function pesquisarNasLojas() {
   const chave = process.env.GEMINI_API_KEY;
-  if (!chave) falhar('variável de ambiente GEMINI_API_KEY não definida.');
+  if (!chave) { console.log('Sem GEMINI_API_KEY; pulando leitura de lojas.'); return null; }
 
   const prompt = [
-    'Pesquise na internet os preços atuais no Brasil do rolo de 100 metros de cabo flexível de cobre 750V (fio flexível),',
+    'Leia estas páginas de lojas brasileiras de material elétrico:',
+    LOJAS.join(' '),
+    'Encontre os preços atuais do rolo de 100 metros de cabo flexível de cobre 750V (fio flexível),',
     'das marcas Sil, Cobrecom e Prysmian, para cada bitola em mm²: ' + BITOLAS.join(', ') + '.',
-    'Use preços de lojas e distribuidores brasileiros atuais. Se não encontrar alguma bitola de uma marca,',
+    'Use somente preços que estiverem nas páginas. Se não encontrar alguma bitola de uma marca,',
     'estime proporcionalmente às bitolas vizinhas da mesma marca.',
     'Responda SOMENTE com JSON válido, sem texto antes ou depois, neste formato exato',
     '(preço do rolo de 100 m em reais, número com ponto decimal):',
@@ -92,41 +102,74 @@ async function pesquisarPrecos() {
     'incluindo todas as bitolas para os três fornecedores.',
   ].join(' ');
 
-  let resposta = null;
-  let ultimoErro = '';
   for (const modelo of MODELOS) {
-    resposta = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          tools: [{ google_search: {} }],
-        }),
-        signal: AbortSignal.timeout(180000),
-      },
-    );
-    if (resposta.ok) { modeloUsado = modelo; break; }
-    ultimoErro = `Gemini (${modelo}) respondeu ${resposta.status}: ${(await resposta.text()).slice(0, 500)}`;
-    console.log('Tentativa falhou, tentando próximo modelo:', ultimoErro.slice(0, 200));
-    // 404 = modelo aposentado; 429 = sem cota neste modelo (a busca no
-    // Google tem cota separada por modelo). Nos dois casos tenta o próximo.
-    if (resposta.status !== 404 && resposta.status !== 429) falhar(ultimoErro);
-    resposta = null;
+    try {
+      const resposta = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            tools: [{ url_context: {} }],
+          }),
+          signal: AbortSignal.timeout(180000),
+        },
+      );
+      if (!resposta.ok) {
+        console.log(`Tentativa falhou (${modelo}):`, resposta.status,
+          (await resposta.text()).slice(0, 200));
+        continue;
+      }
+      const dados = await resposta.json();
+      const texto = (dados.candidates?.[0]?.content?.parts || [])
+        .map(parte => parte.text || '').join('');
+      const inicio = texto.indexOf('{');
+      const fim = texto.lastIndexOf('}');
+      if (inicio < 0 || fim <= inicio) { console.log(`Sem JSON (${modelo}).`); continue; }
+      modeloUsado = modelo;
+      return JSON.parse(texto.slice(inicio, fim + 1));
+    } catch (e) {
+      console.log(`Tentativa falhou (${modelo}):`, String(e).slice(0, 200));
+    }
   }
-  if (!resposta) falhar(ultimoErro || 'nenhum modelo do Gemini respondeu.');
+  return null;
+}
+
+// Reserva: reajusta pela variação semanal do cobre (contrato HG=F do
+// Yahoo Finance, fonte pública gratuita). É o que faz a tabela andar.
+async function reajusteCobre(anteriores) {
+  const resposta = await fetch(
+    'https://query1.finance.yahoo.com/v8/finance/chart/HG%3DF?range=1mo&interval=1d',
+    { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(60000) },
+  );
+  if (!resposta.ok) falhar(`fonte do cobre respondeu ${resposta.status}.`);
   const dados = await resposta.json();
-  const texto = (dados.candidates?.[0]?.content?.parts || [])
-    .map(parte => parte.text || '').join('');
-  const inicio = texto.indexOf('{');
-  const fim = texto.lastIndexOf('}');
-  if (inicio < 0 || fim <= inicio) falhar('resposta do Gemini sem JSON: ' + texto.slice(0, 300));
-  try {
-    return JSON.parse(texto.slice(inicio, fim + 1));
-  } catch {
-    falhar('JSON do Gemini inválido: ' + texto.slice(inicio, inicio + 300));
+  const serie = dados?.chart?.result?.[0];
+  const tempos = serie?.timestamp || [];
+  const fechos = serie?.indicators?.quote?.[0]?.close || [];
+  const pontos = tempos.map((t, i) => ({ t, v: Number(fechos[i]) }))
+    .filter(p => Number.isFinite(p.v) && p.v > 0);
+  if (pontos.length < 6) falhar('fonte do cobre sem dados suficientes.');
+  const ultimo = pontos[pontos.length - 1];
+  let referencia = pontos[0];
+  for (const p of pontos) {
+    if ((ultimo.t - p.t) / 86400 >= 7) referencia = p; else break;
   }
+  const variacao = ultimo.v / referencia.v - 1;
+  const aplicada = Math.max(-0.10, Math.min(0.10, variacao));
+  const fmtData = t => new Date(t * 1000).toISOString().slice(0, 10);
+  console.log(`Cobre: ${fmtData(referencia.t)} ${referencia.v} -> ${fmtData(ultimo.t)} ${ultimo.v}`
+    + ` (${(variacao * 100).toFixed(2)}%, aplicado ${(aplicada * 100).toFixed(2)}%).`);
+  const resultado = {};
+  for (const fornecedor of FORNECEDORES) {
+    resultado[fornecedor] = {};
+    for (const bitola of BITOLAS) {
+      resultado[fornecedor][String(bitola)] =
+        anteriores[fornecedor][bitola] * 100 * (1 + aplicada);
+    }
+  }
+  return resultado;
 }
 
 // Travas de sanidade: preço fora de 0,3x–3x do anterior, mudança maior que
@@ -157,9 +200,21 @@ function aplicarTravas(pesquisados, anteriores) {
 
 const { ano, semana, inicio, fim } = semanaAtual();
 const anteriores = precosAnteriores();
-const pesquisados = await pesquisarPrecos();
-const { resultado, aceitos } = aplicarTravas(pesquisados, anteriores);
-if (aceitos === 0) falhar('nenhum preço pesquisado passou nas travas; mantendo o precos.json anterior.');
+let { resultado, aceitos } = { resultado: null, aceitos: 0 };
+const dasLojas = await pesquisarNasLojas();
+if (dasLojas) {
+  ({ resultado, aceitos } = aplicarTravas(dasLojas, anteriores));
+  console.log(`Leitura de lojas: ${aceitos} preços aceitos de ${FORNECEDORES.length * BITOLAS.length}.`);
+}
+if (aceitos < 15) {
+  console.log('Poucos preços das lojas; usando reajuste pela variação do cobre.');
+  const doCobre = await reajusteCobre(anteriores);
+  ({ resultado, aceitos } = aplicarTravas(doCobre, anteriores));
+  fonteUsada = 'variacao-semanal-do-cobre';
+} else {
+  fonteUsada = `${modeloUsado}-leitura-de-lojas`;
+}
+if (aceitos === 0) falhar('nenhum preço passou nas travas; mantendo o precos.json anterior.');
 
 const agora = new Date();
 const dataBR = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo' }).format(agora);
@@ -181,7 +236,7 @@ const saida = {
   inicio,
   fim,
   pesquisadoEm: agora.toISOString(),
-  fonte: `${modeloUsado}-google-search`,
+  fonte: fonteUsada,
   nota: `Preços de referência pesquisados automaticamente em ${dataBR}. Confira com o fornecedor antes de fechar orçamento.`,
   fornecedores,
 };
