@@ -136,7 +136,7 @@ fun MainAppScreen(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Eletric",
+                                text = "Electric",
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black),
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -232,7 +232,7 @@ fun MainAppScreen(
                         TopAppBar(
                             title = {
                                 Text(
-                                    text = "Eletric Calculator - Desktop",
+                                    text = "Electric Calculator - Desktop",
                                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -262,7 +262,7 @@ fun MainAppScreen(
                     CenterAlignedTopAppBar(
                         title = {
                             Text(
-                                text = "Eletric Calculator",
+                                text = "Electric Calculator",
                                 style = MaterialTheme.typography.titleLarge.copy(
                                     fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 0.5.sp

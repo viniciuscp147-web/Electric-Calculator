@@ -704,7 +704,7 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
                 items = _budgetItems.value,
                 discountPercent = _budgetDiscountPercent.value,
                 marginPercent = _budgetMarginPercent.value,
-                notes = "Gerado por Eletric Calculator com tabela $supplier"
+                notes = "Gerado por Electric Calculator com tabela $supplier"
             )
             _snackbarEvent.emit("Orçamento salvo com sucesso!")
         }
@@ -784,7 +784,7 @@ class CableViewModel(application: Application) : AndroidViewModel(application) {
         sb.append("💰 *TOTAL: ${formatCurrency(total)}*\n")
         sb.append("════════════════════════════\n")
         sb.append("ℹ️ *Normas:* NBR NM 247-3 / NBR 5410.\n")
-        sb.append("Gerado por Eletric Calculator")
+        sb.append("Gerado por Electric Calculator")
 
         return sb.toString()
     }

@@ -3,7 +3,7 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Identidade visual do Eletric Calculator — mesma da versão web:
+ * Identidade visual do Electric Calculator — mesma da versão web:
  * laranja queimado (#C2410C) como cor primária sobre fundos slate
  * (claro #F8FAFC / escuro #0F172A), com azul céu como cor secundária.
  */
