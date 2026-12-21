@@ -84,5 +84,6 @@
     "dist:win": "electron-builder --win nsis",
     "start": "electron ."
   },
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "homepage": "https://github.com/viniciuscp147-web/Electric-Calculator"
 }
