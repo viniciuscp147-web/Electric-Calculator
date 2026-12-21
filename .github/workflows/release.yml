@@ -1,5 +1,10 @@
 name: Gerar downloads (Release)
 
+# Gera o APK e os aplicativos de computador (Windows, Linux e Mac) dentro do
+# próprio GitHub e publica tudo numa Release, com links de download direto.
+# Para usar: aba Actions -> "Gerar downloads (Release)" -> Run workflow.
+# Também roda sozinho quando uma tag de versão (ex.: v1.1) é criada.
+
 on:
   workflow_dispatch:
     inputs:
@@ -20,28 +25,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Instalar Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
+
       - name: Instalar Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.3.1"
-      - name: Reconstruir chave de assinatura
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: echo "$KEYSTORE_BASE64" | base64 -d > android/release.jks
+
+      - name: Gerar chave de assinatura de teste (debug)
+        run: >-
+          keytool -genkeypair -v
+          -keystore android/debug.keystore
+          -storepass android
+          -alias androiddebugkey
+          -keypass android
+          -keyalg RSA -keysize 2048 -validity 10000
+          -dname "CN=Android Debug,O=Android,C=US"
+
       - name: Compilar o APK
         working-directory: android
-        env:
-          KEYSTORE_PATH: ${{ github.workspace }}/android/release.jks
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle assembleRelease --stacktrace
+        run: gradle assembleDebug --stacktrace
+
       - name: Renomear o APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk Electric-Calculator.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Electric-Calculator.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: apk
@@ -55,30 +67,47 @@ jobs:
         include:
           - os: windows-latest
             script: dist:win
+            arquivo: Electric-Calculator-Windows-Setup.exe
           - os: ubuntu-latest
             script: dist:linux
+            arquivo: Electric-Calculator-Linux.deb
+          - os: macos-latest
+            script: dist:mac
+            arquivo: Electric-Calculator-Mac.dmg
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+
       - name: Instalar Node 22
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+
       - name: Preparar os arquivos do aplicativo
         shell: bash
         run: |
           cp index.html desktop/index.html
           cp icon-512.png desktop/icon.png
+
       - name: Instalar as dependências
         working-directory: desktop
         run: npm install
+
       - name: Gerar o aplicativo
         working-directory: desktop
         run: npm run ${{ matrix.script }} -- --publish never
+
+      - name: Conferir o arquivo gerado (sem .blockmap)
+        shell: bash
+        run: |
+          ls -la desktop/dist
+          rm -f desktop/dist/*.blockmap
+          test -f "desktop/dist/${{ matrix.arquivo }}"
+
       - uses: actions/upload-artifact@v4
         with:
           name: computador-${{ matrix.os }}
-          path: desktop/dist/Electric-Calculator-*.*
+          path: desktop/dist/${{ matrix.arquivo }}
 
   publicar:
     name: Publicar a Release
@@ -90,21 +119,21 @@ jobs:
         with:
           path: arquivos
           merge-multiple: true
+
       - name: Criar a Release com os downloads
         env:
           GH_TOKEN: ${{ github.token }}
           VERSAO: ${{ inputs.versao || github.ref_name }}
         run: |
-          ls -la arquivos
           rm -f arquivos/*.blockmap
-          curl -L -o arquivos/Electric-Calculator.html https://raw.githubusercontent.com/viniciuscp147-web/Electric-Calculator/main/index.html
+          ls -la arquivos
           cat > notas.md <<'EOF'
           Baixe a versão para o seu aparelho:
 
           - **Android (APK)** — baixe `Electric-Calculator.apk` aqui embaixo e instale no celular ou tablet Android. Se baixou no computador, passe o arquivo para o celular e toque nele para instalar. O Android pode bloquear a instalação por segurança, porque o APK veio de fora da Play Store: se aparecer o aviso, permita instalar mesmo assim.
-          - **Windows (EXE)** — baixe `Electric-Calculator-Windows.exe` aqui embaixo e dê dois cliques para abrir. Não precisa instalar. Se aparecer a tela azul do SmartScreen, clique em "Mais informações" e depois em "Executar assim mesmo".
-          - **Linux** — baixe `Electric-Calculator-Linux.AppImage` aqui embaixo e dê dois cliques para abrir. Se não abrir, clique com o botão direito, Propriedades, e marque "Permitir executar como programa".
-          - **Mac** — baixe `Electric-Calculator-Mac.zip` aqui embaixo, descompacte e dê dois cliques no aplicativo. Na primeira vez, clique com o botão direito e escolha "Abrir".
+          - **Windows (instalador)** — baixe `Electric-Calculator-Windows-Setup.exe` aqui embaixo, dê dois cliques e siga a instalação. Se aparecer a tela azul do SmartScreen, clique em "Mais informações" e depois em "Executar assim mesmo".
+          - **Linux** — baixe `Electric-Calculator-Linux.deb` aqui embaixo e dê dois cliques para instalar pela loja/gerenciador de pacotes (Ubuntu, Debian e derivados).
+          - **Mac** — baixe `Electric-Calculator-Mac.dmg` aqui embaixo, abra o arquivo e arraste o aplicativo para a pasta Aplicativos. Na primeira vez, clique com o botão direito no aplicativo e escolha "Abrir".
           - **iPhone e iPad** — abra https://viniciuscp147-web.github.io/Electric-Calculator/ no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". Fica igual a um aplicativo.
           - **Chromebook e Google Book** — abra https://viniciuscp147-web.github.io/Electric-Calculator/ no Chrome e clique no ícone de instalar, na barra de endereço. Fica igual a um aplicativo.
 
