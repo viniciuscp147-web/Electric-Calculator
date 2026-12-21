@@ -1,0 +1,57 @@
+name: Gerar só o APK (Android)
+
+# Gera apenas o APK do Electric Calculator e substitui o arquivo na Release,
+# sem gerar de novo Windows, Linux e Mac.
+# Para usar: aba Actions -> "Gerar só o APK (Android)" -> Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Versão da release (ex.: v1.0)"
+        required: true
+        default: "v1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    name: APK (Android)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Instalar Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Gerar chave de assinatura de teste (debug)
+        run: >-
+          keytool -genkeypair -v
+          -keystore android/debug.keystore
+          -storepass android
+          -alias androiddebugkey
+          -keypass android
+          -keyalg RSA -keysize 2048 -validity 10000
+          -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Compilar o APK
+        working-directory: android
+        run: gradle assembleDebug --stacktrace
+
+      - name: Renomear o APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Electric-Calculator.apk
+
+      - name: Substituir o APK na Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ inputs.versao }}
+        run: gh release upload "$VERSAO" Electric-Calculator.apk --clobber --repo "$GITHUB_REPOSITORY"
