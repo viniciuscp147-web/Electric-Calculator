@@ -104,14 +104,17 @@ jobs:
 
       - name: Gerar o aplicativo
         working-directory: desktop
-        run: npm run ${{ matrix.script }} -- --publish never
+        shell: bash
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/.tmp-eb"
+          TMPDIR="$GITHUB_WORKSPACE/.tmp-eb" npm run ${{ matrix.script }} -- --publish never
 
       - name: Conferir o arquivo gerado (sem .blockmap)
         shell: bash
         run: |
           ls -la desktop/dist
           rm -f desktop/dist/*.blockmap
-          while IFS= read -r a; do [ -n "$a" ] && test -f "$a"; done <<< "${{ matrix.arquivos }}"
+          while IFS= read -r a; do if [ -n "$a" ]; then test -f "$a"; fi; done <<< "${{ matrix.arquivos }}"
 
       - uses: actions/upload-artifact@v4
         with:
