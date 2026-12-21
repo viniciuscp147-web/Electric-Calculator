@@ -73,7 +73,7 @@
   "description": "Calculadora elétrica profissional (NBR 5410): queda de tensão, potência, preços de cabos, tabelas de fornecedores e orçamento.",
   "devDependencies": {
     "electron": "^33.0.0",
-    "electron-builder": "^25.0.0"
+    "electron-builder": "^26.0.0"
   },
   "license": "UNLICENSED",
   "main": "main.js",
