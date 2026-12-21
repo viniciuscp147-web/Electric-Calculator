@@ -67,13 +67,18 @@ jobs:
         include:
           - os: windows-latest
             script: dist:win
-            arquivo: Electric-Calculator-Windows-Setup.exe
+            arquivos: |
+              desktop/dist/Electric-Calculator-Windows-Setup.exe
           - os: ubuntu-latest
             script: dist:linux
-            arquivo: Electric-Calculator-Linux.deb
+            arquivos: |
+              desktop/dist/Electric-Calculator-Linux.deb
+              desktop/dist/Electric-Calculator-Linux.rpm
+              desktop/dist/Electric-Calculator-Linux.pacman
           - os: macos-latest
             script: dist:mac
-            arquivo: Electric-Calculator-Mac.dmg
+            arquivos: |
+              desktop/dist/Electric-Calculator-Mac.dmg
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -93,6 +98,10 @@ jobs:
         working-directory: desktop
         run: npm install
 
+      - name: Instalar ferramentas dos pacotes Linux (rpm e pacman)
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y rpm libarchive-tools
+
       - name: Gerar o aplicativo
         working-directory: desktop
         run: npm run ${{ matrix.script }} -- --publish never
@@ -102,12 +111,12 @@ jobs:
         run: |
           ls -la desktop/dist
           rm -f desktop/dist/*.blockmap
-          test -f "desktop/dist/${{ matrix.arquivo }}"
+          while IFS= read -r a; do [ -n "$a" ] && test -f "$a"; done <<< "${{ matrix.arquivos }}"
 
       - uses: actions/upload-artifact@v4
         with:
           name: computador-${{ matrix.os }}
-          path: desktop/dist/${{ matrix.arquivo }}
+          path: ${{ matrix.arquivos }}
 
   publicar:
     name: Publicar a Release
@@ -132,7 +141,9 @@ jobs:
 
           - **Android (APK)** — baixe `Electric-Calculator.apk` aqui embaixo e instale no celular ou tablet Android. Se baixou no computador, passe o arquivo para o celular e toque nele para instalar. O Android pode bloquear a instalação por segurança, porque o APK veio de fora da Play Store: se aparecer o aviso, permita instalar mesmo assim.
           - **Windows (instalador)** — baixe `Electric-Calculator-Windows-Setup.exe` aqui embaixo, dê dois cliques e siga a instalação. Se aparecer a tela azul do SmartScreen, clique em "Mais informações" e depois em "Executar assim mesmo".
-          - **Linux** — baixe `Electric-Calculator-Linux.deb` aqui embaixo e dê dois cliques para instalar pela loja/gerenciador de pacotes (Ubuntu, Debian e derivados).
+          - **Linux (Ubuntu/Debian)** — baixe `Electric-Calculator-Linux.deb` aqui embaixo e dê dois cliques para instalar pela loja/gerenciador de pacotes.
+          - **Linux (Fedora)** — baixe `Electric-Calculator-Linux.rpm` aqui embaixo e dê dois cliques para instalar pela loja/gerenciador de pacotes.
+          - **Linux (Arch/Manjaro)** — baixe `Electric-Calculator-Linux.pacman` aqui embaixo e instale com `sudo pacman -U Electric-Calculator-Linux.pacman`.
           - **Mac** — baixe `Electric-Calculator-Mac.dmg` aqui embaixo, abra o arquivo e arraste o aplicativo para a pasta Aplicativos. Na primeira vez, clique com o botão direito no aplicativo e escolha "Abrir".
           - **iPhone e iPad** — abra https://viniciuscp147-web.github.io/Electric-Calculator/ no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". Fica igual a um aplicativo.
           - **Chromebook e Google Book** — abra https://viniciuscp147-web.github.io/Electric-Calculator/ no Chrome e clique no ícone de instalar, na barra de endereço. Fica igual a um aplicativo.
