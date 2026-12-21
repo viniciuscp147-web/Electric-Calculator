@@ -9,10 +9,14 @@
       "package.json"
     ],
     "linux": {
-      "artifactName": "Electric-Calculator-Linux.deb",
+      "artifactName": "Electric-Calculator-Linux.${ext}",
       "category": "Utility",
       "icon": "icon.png",
-      "target": "deb",
+      "target": [
+        "deb",
+        "rpm",
+        "pacman"
+      ],
       "maintainer": "Vinícius Carvalho Paiva <viniciuscp147@gmail.com>",
       "synopsis": "Calculadora elétrica profissional (NBR 5410)"
     },
@@ -40,6 +44,30 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
+    },
+    "rpm": {
+      "depends": [
+        "gtk3",
+        "libnotify",
+        "nss",
+        "libXScrnSaver",
+        "libXtst",
+        "xdg-utils",
+        "at-spi2-core",
+        "libsecret"
+      ]
+    },
+    "pacman": {
+      "depends": [
+        "gtk3",
+        "libnotify",
+        "nss",
+        "libxss",
+        "libxtst",
+        "xdg-utils",
+        "at-spi2-core",
+        "libsecret"
+      ]
     }
   },
   "description": "Calculadora elétrica profissional (NBR 5410): queda de tensão, potência, preços de cabos, tabelas de fornecedores e orçamento.",
@@ -51,7 +79,7 @@
   "main": "main.js",
   "name": "electric-calculator",
   "scripts": {
-    "dist:linux": "electron-builder --linux deb",
+    "dist:linux": "electron-builder --linux deb rpm pacman",
     "dist:mac": "electron-builder --mac dmg",
     "dist:win": "electron-builder --win nsis",
     "start": "electron ."
