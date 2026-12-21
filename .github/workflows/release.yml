@@ -106,7 +106,9 @@ jobs:
         working-directory: desktop
         shell: bash
         run: |
+          umask 000
           mkdir -p "$GITHUB_WORKSPACE/.tmp-eb"
+          chmod 777 "$GITHUB_WORKSPACE/.tmp-eb"
           TMPDIR="$GITHUB_WORKSPACE/.tmp-eb" npm run ${{ matrix.script }} -- --publish never
 
       - name: Conferir o arquivo gerado (sem .blockmap)
