@@ -115,7 +115,10 @@ fun MainAppScreen(
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isWideScreen = maxWidth >= 720.dp
+        // Celular na horizontal passa de 720.dp de largura, mas a altura é
+        // pouca e os itens da barra lateral ficavam cortados embaixo.
+        // Nesse caso usa a barra inferior, igual ao celular em pé.
+        val isWideScreen = maxWidth >= 720.dp && maxHeight >= 540.dp
 
         if (isWideScreen) {
             // DESKTOP / PC FULLSCREEN LAYOUT (NavigationRail on Left + Full Width Content)

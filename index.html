@@ -68,6 +68,21 @@ button{font:inherit;color:inherit}
   #rail .sp{flex:1}
 }
 @media(max-width:719px){.wo{display:none!important}#top small{display:none}}
+/* Celular na horizontal: a largura passa de 720px e entra a barra lateral,
+   mas a altura é pouca — compacta a lateral para caberem todos os botões
+   (antes o último, Conta, ficava cortado embaixo). */
+@media(min-width:720px) and (max-height:540px){
+  #rail{width:84px;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));overflow-y:auto;scrollbar-width:none}
+  #rail::-webkit-scrollbar{display:none}
+  #rail .logo{font-size:11px;margin-bottom:6px}
+  #rail .logo svg{width:22px;height:22px;margin-bottom:2px}
+  #rail .nv{font-size:10px;padding:5px 2px;gap:1px}
+  #rail .nv svg{width:20px;height:20px;padding:3px 12px}
+  #rail .nv b{top:2px}
+  #top{font-size:17px;padding-top:calc(7px + env(safe-area-inset-top,0px));padding-bottom:7px}
+  #top small{display:none}
+  .cols{padding:16px}
+}
 .pg{padding:16px 16px 32px;max-width:920px;margin:0 auto;width:100%}
 .cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px;padding:24px;max-width:1180px;margin:0 auto;width:100%;align-items:start}
 @media(max-width:719px){.cols{display:block;padding:16px 16px 32px}.cols>*+*{margin-top:20px}}
