@@ -8,6 +8,15 @@ fornecedores e orçamento da obra compartilhável.
 Identidade visual laranja (`#C2410C`) sobre slate, com modo claro e modo
 escuro para escolher dentro do aplicativo (a escolha fica lembrada).
 
+## ▶️ [Abrir o aplicativo](https://viniciuscp147-web.github.io/Electric-Calculator/)
+
+Use direto no navegador, sem instalar nada — ou baixe a versão para o seu
+aparelho na tabela abaixo.
+
+![Tela de queda de tensão do Electric Calculator](docs/tela-inicial.png)
+
+![Calculadora de potência e Lei de Ohm](docs/calculadora.png)
+
 ## Versões
 
 | Versão | Baixar | Como usar |
