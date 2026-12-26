@@ -8,7 +8,7 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.gms.tasks.Task
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.EmailAuthProvider
@@ -87,12 +87,16 @@ class AuthManager(private val appContext: Context) {
     }
 
     private suspend fun requestGoogleIdToken(activityContext: Context): String {
-        val googleIdOption = GetGoogleIdOption.Builder()
-            .setFilterByAuthorizedAccounts(false) // sempre mostra a escolha de conta
-            .setServerClientId(webClientId())
+        // Fluxo de botão ("Continuar com o Google"): abre o seletor de
+        // contas do Google com opção de adicionar outra conta. O fluxo
+        // GetGoogleIdOption (folha inferior/One Tap) respondia
+        // NoCredentialException mesmo com conta no aparelho, sem abrir
+        // tela nenhuma — foi o defeito relatado em 2026-12-25.
+        val signInOption = GetSignInWithGoogleOption.Builder(webClientId())
+            .setNonce(java.util.UUID.randomUUID().toString())
             .build()
         val request = GetCredentialRequest.Builder()
-            .addCredentialOption(googleIdOption)
+            .addCredentialOption(signInOption)
             .build()
         val response = CredentialManager.create(activityContext)
             .getCredential(activityContext, request)
@@ -292,7 +296,7 @@ class AuthManager(private val appContext: Context) {
         is GetCredentialCancellationException ->
             AuthFailure("Login com o Google cancelado.")
         is NoCredentialException ->
-            AuthFailure("Nenhuma conta do Google encontrada neste aparelho.")
+            AuthFailure("Não foi possível abrir o seletor de contas do Google. Confira a internet, atualize os serviços do Google e tente de novo.")
         is FirebaseNetworkException -> AuthFailure(MSG_NO_INTERNET)
         is GetCredentialException ->
             AuthFailure("Não foi possível abrir a tela do Google. Confira a internet e tente de novo.")
