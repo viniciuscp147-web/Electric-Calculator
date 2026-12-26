@@ -33,22 +33,24 @@ jobs:
         with:
           gradle-version: "9.3.1"
 
-      - name: Gerar chave de assinatura de teste (debug)
-        run: >-
-          keytool -genkeypair -v
-          -keystore android/debug.keystore
-          -storepass android
-          -alias androiddebugkey
-          -keypass android
-          -keyalg RSA -keysize 2048 -validity 10000
-          -dname "CN=Android Debug,O=Android,C=US"
+      # Assinatura estavel: a mesma chave registrada no Firebase (SHA-1).
+      # Chave de teste gerada na hora quebra o login com Google e a
+      # atualizacao por cima da versao instalada.
+      - name: Restaurar chave de assinatura
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: echo "$KEYSTORE_BASE64" | base64 -d > android/my-upload-key.jks
 
       - name: Compilar o APK
         working-directory: android
-        run: gradle assembleDebug --stacktrace
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/android/my-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease --stacktrace
 
       - name: Renomear o APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Electric-Calculator.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk Electric-Calculator.apk
 
       - name: Substituir o APK na Release
         env:
